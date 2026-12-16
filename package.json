@@ -4,7 +4,7 @@
   "packageManager": "pnpm@9.15.9",
   "scripts": {
     "dev": "pnpm run build:shared && pnpm --parallel --filter @sweety/web --filter @sweety/api dev",
-    "build:shared": "pnpm --filter @sweety/shared build",
+    "build:shared": "pnpm --filter @sweety/shared --filter @sweety/database build",
     "lint": "eslint apps packages --max-warnings=0 && prettier --check apps packages",
     "typecheck": "pnpm run build:shared && pnpm -r typecheck",
     "test": "vitest run",

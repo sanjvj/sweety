@@ -9,3 +9,6 @@ Use pnpm workspaces and TypeScript project-local builds instead of a separate bu
 
 ## 2026-12-16 · PostgreSQL persistence
 Prisma 6 and its matching client provide typed queries and reviewable migrations. Compared with handwritten SQL alone, this reduces mapping work. Retain custom SQL for range checks and one primary doctor per patient. Compose runs PostgreSQL 16 locally and in CI so concurrent inserts exercise real database constraints.
+
+## 2026-12-17 · Patient sign-in
+Use bcrypt and its TypeScript declarations for the required password hashing. Enforce the byte limit before hashing. Store session digests in PostgreSQL so logout can invalidate sessions without a second datastore. The alternative of self-contained tokens complicates immediate revocation. Use Tailwind and its Vite plugin for semantic theme tokens. Vite 8 replaces Vite 6 to resolve bundler warnings when importing validation schemas.
