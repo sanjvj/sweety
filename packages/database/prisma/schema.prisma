@@ -24,14 +24,15 @@ enum AccessStatus {
 }
 
 model User {
-  id           String   @id @default(uuid()) @db.Uuid
+  id           String    @id @default(uuid()) @db.Uuid
   name         String
-  email        String   @unique
+  email        String    @unique
   passwordHash String
   timezone     String
-  createdAt    DateTime @default(now()) @db.Timestamptz
+  createdAt    DateTime  @default(now()) @db.Timestamptz
   patient      Patient?
   doctor       Doctor?
+  sessions     Session[]
 }
 
 model Patient {
@@ -79,4 +80,13 @@ model AccessGrant {
 
   @@id([patientId, doctorId])
   @@index([doctorId, status])
+}
+
+model Session {
+  digest    String   @id
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime @db.Timestamptz
+
+  @@index([expiresAt])
 }

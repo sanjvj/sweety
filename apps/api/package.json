@@ -9,10 +9,13 @@
     "start": "node dist/index.js"
   },
   "dependencies": {
-    "express": "5",
-    "@sweety/shared": "workspace:*"
+    "@sweety/database": "workspace:^",
+    "@sweety/shared": "workspace:*",
+    "bcrypt": "6",
+    "express": "5"
   },
   "devDependencies": {
+    "@types/bcrypt": "6",
     "@types/express": "5"
   }
 }

@@ -1,0 +1,54 @@
+import express from 'express';
+import { randomUUID } from 'node:crypto';
+import { once } from 'node:events';
+import { PrismaClient } from '@sweety/database';
+import { viewer } from '@sweety/shared';
+import { it, expect } from 'vitest';
+import { auth } from '../src/auth.js';
+it.skipIf(process.env.SWEETY_DB_TEST !== '1')(
+  'registers only patients, persists login and revokes on logout',
+  async () => {
+    const db = new PrismaClient();
+    const server = express().use(express.json(), auth(db)).listen(0, '127.0.0.1');
+    try {
+      await once(server, 'listening');
+      const address = server.address();
+      if (!address || typeof address === 'string') throw new Error('Missing port');
+      const call = (path: string, body?: object, cookie = '') =>
+        fetch('http://127.0.0.1:' + address.port + '/' + path, {
+          method: body ? 'POST' : 'GET',
+          headers: { 'content-type': 'application/json', cookie },
+          body: body ? JSON.stringify(body) : null,
+        });
+      const account = {
+        email: randomUUID() + '@example.invalid',
+        password: randomUUID(),
+      };
+      const input = {
+        ...account,
+        confirmPassword: account.password,
+        name: 'Test',
+        timezone: 'Asia/Kolkata',
+      };
+      expect((await call('register', { ...input, role: 'doctor' })).status).toBe(400);
+      const created = await call('register', input);
+      const patient = viewer.parse(await created.json());
+      expect(patient.patient?.code).toMatch(/^SW-/);
+      expect(patient.doctor).toBeNull();
+      expect((await call('register', input)).status).toBe(409);
+      expect((await call('login', { ...account, password: 'incorrect' })).status).toBe(
+        401,
+      );
+      const login = await call('login', account);
+      const cookie = login.headers.get('set-cookie')?.split(';')[0];
+      expect(cookie).toBeTruthy();
+      expect(await (await call('me', undefined, cookie)).json()).toEqual(patient);
+      expect((await call('logout', {}, cookie)).status).toBe(200);
+      expect(await (await call('me', undefined, cookie)).json()).toBeNull();
+    } finally {
+      server.close();
+      await db.$disconnect();
+    }
+  },
+  15000,
+);
