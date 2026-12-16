@@ -26,7 +26,7 @@
   margin-top: 5px;
 }
 .editor .picker-trigger {
-  color: var(--color-link);
+  color: var(--color-ink);
   text-align: right;
 }
 .journal .picker-trigger:hover,
@@ -160,7 +160,7 @@ dialog.picker {
   gap: 10px;
 }
 .note-panel svg:first-child {
-  color: var(--color-link);
+  color: var(--color-muted);
 }
 .note-panel svg:last-child {
   margin-left: auto;

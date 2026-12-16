@@ -372,7 +372,7 @@ export function Journal({
                 disabled={!data}
                 onClick={add}
               >
-                <Icon name="plus" />
+                <Icon name="add" />
                 <span>Add reading</span>
               </button>
             )}
