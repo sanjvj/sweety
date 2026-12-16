@@ -1,4 +1,4 @@
-import type { Slot } from './index.js';
+import type { Slot } from './reading.js';
 export const slotLabels: Record<Slot, string> = {
   fasting: 'Morning (fasting)',
   breakfast: 'After breakfast',
