@@ -24,7 +24,7 @@ The linked PNGs travel with the repository. They are design targets, not working
 
 Sweety should feel familiar to an iPhone user reading a health summary. Lead with one value or decision per surface. Distinguish headings, values, context and actions with size and weight before adding color. The application should remain recognizable when the phone is in dark mode or the user enlarges text.
 
-**Mark.** Reuse [Brand in visuals.tsx](../apps/web/src/visuals.tsx). The plain coral drop has a softly pointed top, curved shoulders and rounded base in a 40 × 48 viewBox. Pair it with the bold neutral Sweety wordmark on one baseline. Preserve the aspect ratio. The current drop width is 0.87em and the gap is 0.33em. Use the same silhouette alone for a small app mark or planned favicon. Never approximate it with a rotated square, generic emoji or unrelated medical cross.
+**Mark.** Use [Brand](../apps/web/src/visuals.tsx) with the [desktop](../apps/web/public/brand/desktop.svg) and [compact](../apps/web/public/brand/compact.svg) SVG artwork traced from the Concept 03 sign-in references. Both the coral drop and Sweety lettering are outlines. Keep their relative size and space fixed. At 900px and below use the compact version. The [favicon](../apps/web/public/brand/drop.svg) uses the compact drop. The SVGs contain their own theme tokens. Never typeset the name over the artwork or replace the droplet with a CSS shape.
 
 **Signature.** A fine coral line with three hollow points beside the compact mobile wordmark echoes the seven-point chart in the desktop sample. It is decorative, noninteractive and hidden from assistive technology. Use the faint blush wash behind authentication only. Keep real charts labeled and visually distinguishable from sample artwork.
 

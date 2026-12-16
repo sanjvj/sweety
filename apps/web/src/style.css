@@ -37,15 +37,15 @@ button {
 .brand {
   display: flex;
   align-items: center;
-  gap: 0.33em;
-  font-size: clamp(26px, 3vw, 48px);
-  font-weight: 750;
-  letter-spacing: -0.038em;
   line-height: 1.1;
 }
-.brand svg:first-child {
-  width: 0.87em;
-  color: var(--color-highlight);
+.brand picture {
+  width: clamp(150px, 14.25vw, 228px);
+  flex: none;
+}
+.brand img {
+  width: 100%;
+  display: block;
 }
 .curve {
   overflow: visible;
@@ -263,6 +263,9 @@ dialog::backdrop {
     font-size: 1.8em;
     margin-bottom: 1.5em;
   }
+  .brand picture {
+    width: clamp(110px, 32vw, 144px);
+  }
   .brand .curve {
     display: block;
     width: 59%;
@@ -311,14 +314,12 @@ dialog::backdrop {
     padding: 1.1em 0;
   }
 }
-.brand,
 .panel h1,
 .explore h2,
 .action {
   font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   letter-spacing: -0.045em;
 }
-.brand,
 .panel h1 {
   font-weight: 750;
 }

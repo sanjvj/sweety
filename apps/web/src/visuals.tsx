@@ -78,13 +78,10 @@ function Curve({ small = false }: { small?: boolean }) {
 export function Brand() {
   return (
     <div className="brand">
-      <svg viewBox="0 0 40 48" aria-hidden="true">
-        <path
-          fill="currentColor"
-          d="M18.4 2Q20 -.4 21.6 2C27 11 39 23 39 30C39 41 30 47 20 47S1 41 1 30C1 23 13 11 18.4 2Z"
-        />
-      </svg>
-      Sweety
+      <picture>
+        <source media="(max-width: 900px)" srcSet="/brand/compact.svg" />
+        <img src="/brand/desktop.svg" alt="Sweety" />
+      </picture>
       <Curve small />
     </div>
   );
