@@ -88,11 +88,6 @@ export function auth(db: PrismaClient): express.Router {
     }
     await signIn(user.id, res);
   });
-  function digest(req: express.Request) {
-    return hash(
-      req.headers.cookie?.match(/(?:^|;\s*)sweety=([a-f0-9]{64})(?:;|$)/)?.[1] ?? '',
-    );
-  }
   router.get('/me', async (req, res) => {
     const row = await db.session.findFirst({
       where: { digest: digest(req), expiresAt: { gt: new Date() } },
@@ -105,4 +100,10 @@ export function auth(db: PrismaClient): express.Router {
     res.clearCookie('sweety', cookieOptions).json(null);
   });
   return router;
+}
+
+export function digest(req: express.Request) {
+  return hash(
+    req.headers.cookie?.match(/(?:^|;\s*)sweety=([a-f0-9]{64})(?:;|$)/)?.[1] ?? '',
+  );
 }
