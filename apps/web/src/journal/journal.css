@@ -1,0 +1,519 @@
+:root {
+  --color-page: #f4f5fa;
+  --color-rail: #efedf7;
+  --color-paper: #fff;
+  --color-rule: #e4e4eb;
+  --color-link: #0662d9;
+  --color-danger: #bc2337;
+  --color-sunrise: #d56011;
+  --color-noon: #b67900;
+  --color-moon: #8357d0;
+  --color-oncoral: #fff;
+  --color-primary: #ce253e;
+  --color-overlay: #10122266;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-page: #060607;
+    --color-rail: #101012;
+    --color-paper: #1c1c20;
+    --color-rule: #37373e;
+    --color-link: #66adff;
+    --color-danger: #ff8592;
+    --color-sunrise: #ff9e49;
+    --color-noon: #ffd05a;
+    --color-moon: #b48af8;
+    --color-primary: #ff7282;
+    --color-oncoral: #111113;
+    --color-overlay: #0009;
+  }
+  .journal {
+    color-scheme: dark;
+  }
+}
+.journal {
+  min-height: 100svh;
+  background: var(--color-page);
+  padding-left: clamp(205px, 18vw, 264px);
+  font-variant-numeric: tabular-nums;
+}
+.journal aside {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: clamp(205px, 18vw, 264px);
+  background: var(--color-rail);
+  display: flex;
+  flex-direction: column;
+  padding: 40px 16px;
+  gap: 52px;
+}
+.journal .brand {
+  padding-left: 12px;
+}
+.journal .brand picture {
+  width: min(90%, 150px);
+}
+.journal .brand .curve {
+  display: none;
+}
+.journal nav {
+  display: grid;
+  gap: 6px;
+}
+.journal button,
+.journal summary {
+  cursor: pointer;
+  color: var(--color-link);
+  min-height: 44px;
+  font-weight: 550;
+}
+.journal button:disabled {
+  cursor: default;
+  opacity: 0.48;
+}
+.journal nav button,
+.journal .logout {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  color: var(--color-ink);
+  padding: 12px 16px;
+  border-radius: 14px;
+}
+.journal nav button[aria-current],
+.journal .avatar {
+  color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-highlight) 12%, var(--color-paper));
+}
+.journal .logout {
+  margin-top: auto;
+}
+.journal main {
+  max-width: 1270px;
+  margin: auto;
+  padding: clamp(22px, 3.4vw, 54px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 22px;
+}
+.journal h1 {
+  font-size: clamp(34px, 4vw, 56px);
+  font-weight: 750;
+  letter-spacing: -0.05em;
+  line-height: 1.12;
+}
+.journal h2 {
+  font-size: clamp(20px, 1.7vw, 26px);
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+.journal svg {
+  width: 24px;
+  flex: none;
+}
+.journal header,
+.tools,
+.journal .add,
+.latest h2,
+.datebar,
+.filters {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.journal header {
+  justify-content: space-between;
+}
+.journal .titlebar p {
+  font-size: 0.9rem;
+  letter-spacing: 0.03em;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+.journal p,
+.journal small,
+.journal header span,
+.stats dt {
+  color: var(--color-muted);
+}
+.journal .avatar {
+  border-radius: 50%;
+  width: 48px;
+  height: 48px;
+}
+.journal .add {
+  background: var(--color-primary);
+  padding: 0 20px;
+  border-radius: 14px;
+  gap: 8px;
+  color: var(--color-oncoral);
+}
+.journal .add span {
+  color: inherit;
+}
+.journal .datebar,
+.segments {
+  width: fit-content;
+  border-radius: 16px;
+  background: var(--color-paper);
+  display: flex;
+  padding: 3px;
+  gap: 2px;
+}
+.datebar button,
+.segments button {
+  padding-inline: 14px;
+}
+.datebar button[aria-label] {
+  font-size: 25px;
+}
+.segments button[aria-pressed='true'] {
+  background: var(--color-primary);
+  color: var(--color-oncoral);
+  border-radius: 13px;
+}
+.paper {
+  border-radius: 24px;
+  background: var(--color-paper);
+  padding: clamp(18px, 2vw, 30px);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.summary-layout {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: 1.25fr 1fr;
+  grid-template-areas: 'latest streak' 'latest daily' 'trend daily' 'trend .';
+  grid-template-rows: auto min-content auto auto;
+}
+.latest {
+  grid-area: latest;
+}
+.streak {
+  grid-area: streak;
+}
+.daily {
+  grid-area: daily;
+  align-self: start;
+}
+.summary-layout .trend {
+  grid-area: trend;
+}
+.latest svg {
+  fill: var(--color-highlight);
+  color: var(--color-highlight);
+}
+.metric {
+  font-weight: 720;
+  font-size: clamp(58px, 6vw, 86px);
+  letter-spacing: -0.06em;
+  line-height: 1.15;
+  margin-top: 20px;
+}
+.metric small {
+  font-weight: 500;
+  font-size: 0.4em;
+  letter-spacing: -0.03em;
+}
+.latest p {
+  font-size: 1.2rem;
+}
+.streak p {
+  margin-top: 6px;
+}
+.journal .reading {
+  width: 100%;
+  text-align: left;
+  display: grid;
+  grid-template-columns: 26px 1fr auto;
+  gap: 14px;
+  align-items: center;
+  border-top: 1px solid var(--color-rule);
+  padding: 17px 0;
+  min-height: 68px;
+}
+.journal .reading:first-of-type {
+  margin-top: 16px;
+}
+.reading span:nth-child(2),
+.reading b {
+  color: var(--color-ink);
+  font-weight: 550;
+}
+.reading b {
+  font-size: 1.2rem;
+}
+.reading b small {
+  font-size: 0.82rem;
+  font-weight: 400;
+}
+.reading span small {
+  display: block;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-weight: 400;
+}
+.reading:hover span:nth-child(2) {
+  color: var(--color-link);
+}
+.fasting {
+  color: var(--color-sunrise);
+}
+.breakfast {
+  color: var(--color-link);
+}
+.lunch {
+  color: var(--color-noon);
+}
+.dinner {
+  color: var(--color-moon);
+}
+.journal .trend svg {
+  width: 100%;
+  margin-top: 14px;
+  max-height: 340px;
+}
+.trend text {
+  fill: var(--color-muted);
+  font-size: 13px;
+}
+.trend line,
+.trend circle {
+  stroke: var(--color-highlight);
+  stroke-width: 2.7;
+  fill: var(--color-paper);
+}
+.trend .hit {
+  stroke: none;
+  fill: transparent;
+  cursor: pointer;
+}
+.gridline {
+  stroke: var(--color-edge);
+  stroke-dasharray: 3 5;
+}
+.journal .empty {
+  padding-block: 26px;
+}
+.journal summary {
+  display: list-item;
+  padding-block: 10px;
+}
+.trend table {
+  width: 100%;
+  text-align: left;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+}
+.stats dd {
+  font-size: clamp(24px, 2.5vw, 34px);
+  letter-spacing: -0.035em;
+  font-weight: 700;
+}
+.stats small {
+  font-size: 14px;
+  font-weight: 450;
+}
+.filters,
+.trend header {
+  flex-wrap: wrap;
+}
+.filters {
+  align-items: end;
+  gap: 22px;
+}
+.filters input,
+.filters select,
+.trend select {
+  border: 1px solid var(--color-edge);
+  padding: 7px;
+  border-radius: 10px;
+  display: block;
+  min-height: 44px;
+}
+.journal option {
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+.editor {
+  width: min(94%, 460px);
+  max-width: none;
+  max-height: 95dvh;
+  background: var(--color-page);
+  padding: 18px 22px 26px;
+  overscroll-behavior: contain;
+}
+.editor::backdrop {
+  background: var(--color-overlay);
+}
+.editor h2 {
+  font-size: 1.15rem;
+}
+.editor .number {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 12px;
+  margin: 24px 0;
+  color: var(--color-muted);
+}
+.number input:focus-visible {
+  outline: 2px solid var(--color-link);
+  outline-offset: 4px;
+  border-radius: 12px;
+}
+.number input {
+  width: 3.6ch;
+  color: var(--color-ink);
+  font-size: clamp(52px, 13vw, 72px);
+  text-align: right;
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  caret-color: var(--color-link);
+}
+.editor .paper {
+  padding: 2px 16px;
+  border-radius: 16px;
+}
+.editor .paper label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 54px;
+  gap: 6px;
+}
+.editor .paper label + label {
+  border-top: 1px solid var(--color-rule);
+}
+.editor input:not(.number input),
+.editor select {
+  min-width: 0;
+  max-width: 70%;
+  color: var(--color-muted);
+  text-align: right;
+}
+.editor textarea {
+  width: 100%;
+  padding: 12px;
+  background: var(--color-paper);
+  border-radius: 14px;
+  margin-top: 8px;
+}
+.editor details {
+  margin-top: 14px;
+}
+.journal .danger {
+  color: var(--color-danger);
+}
+.toast {
+  position: fixed;
+  bottom: 110px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--color-ink);
+  color: var(--color-paper);
+  border-radius: 18px;
+  padding: 10px 20px;
+  pointer-events: none;
+}
+.skeleton {
+  min-height: 240px;
+  background: linear-gradient(var(--color-paper), var(--color-rail));
+}
+@media (max-width: 1080px) {
+  .summary-layout {
+    grid-template-columns: 1fr;
+    grid-template-areas: 'latest' 'daily' 'trend' 'streak';
+    grid-template-rows: auto;
+  }
+  .stats {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 800px) {
+  .journal {
+    padding-left: 0;
+  }
+  .journal aside {
+    inset: auto 10px max(10px, env(safe-area-inset-bottom));
+    width: auto;
+    padding: 0;
+    background: transparent;
+    z-index: 2;
+  }
+  .journal aside .brand,
+  .journal .logout,
+  .journal .add span {
+    display: none;
+  }
+  .journal nav {
+    grid-template-columns: repeat(4, 1fr);
+    border-radius: 24px;
+    box-shadow: 0 2px 18px color-mix(in srgb, var(--color-ink) 6%, transparent);
+    background: var(--color-paper);
+    padding: 6px;
+    gap: 0;
+  }
+  .journal nav button {
+    flex-direction: column;
+    gap: 3px;
+    font-size: 12px;
+    padding: 5px;
+    color: var(--color-muted);
+  }
+  .journal nav button[aria-current] {
+    background: none;
+  }
+  .journal main {
+    padding: 32px 14px calc(162px + env(safe-area-inset-bottom));
+    gap: 15px;
+  }
+  .journal .add {
+    position: fixed;
+    bottom: calc(92px + env(safe-area-inset-bottom));
+    right: 20px;
+    padding: 0;
+    width: 52px;
+    height: 52px;
+    justify-content: center;
+    border-radius: 50%;
+    z-index: 1;
+  }
+  .journal .paper {
+    border-radius: 19px;
+  }
+  .journal .reading {
+    gap: 9px;
+  }
+  .reading b small {
+    display: none;
+  }
+  .journal .datebar,
+  .segments {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .segments button,
+  .datebar button {
+    padding: 0 6px;
+    font-size: 14px;
+  }
+  .editor {
+    margin: auto auto 0;
+    width: 100%;
+    padding: 18px 16px max(28px, env(safe-area-inset-bottom));
+    border-radius: 24px 24px 0 0;
+  }
+  .editor .paper {
+    padding: 0 10px;
+  }
+  .filters label,
+  .filters input,
+  .filters select {
+    width: 100%;
+  }
+}
