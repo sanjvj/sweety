@@ -1,0 +1,12 @@
+{
+  "name": "@sweety/worker",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc"
+  },
+  "dependencies": {
+    "@sweety/shared": "workspace:*"
+  }
+}

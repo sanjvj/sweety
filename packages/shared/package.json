@@ -1,0 +1,17 @@
+{
+  "name": "@sweety/shared",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc"
+  },
+  "dependencies": {
+    "zod": "4"
+  },
+  "exports": {
+    ".": "./dist/index.js",
+    "./labels": "./dist/labels.js"
+  },
+  "types": "./dist/index.d.ts"
+}

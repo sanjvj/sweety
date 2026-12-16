@@ -3,3 +3,6 @@
 - A modular API and separate worker keep deployment smaller than microservices. Shared TypeScript rules avoid divergent UI and API calculations.
 - Patient-local calendar dates preserve historical entries across timezone conversions. UTC instants suit access expiry.
 - Firebase Hosting serves static previews. Render, Neon and Upstash are candidates pending free-tier validation. A bounded hosted worker trades punctuality for cost compared with dedicated hosting.
+
+## 2026-12-16 · Workspace foundation
+Use pnpm workspaces and TypeScript project-local builds instead of a separate build orchestrator. React with Vite and Express keep the UI and HTTP process independently deployable. Zod shares validation across processes, while a separate labels export keeps static views small. Vitest covers rules without a browser. ESLint with typescript-eslint and Prettier enforce consistent code in CI instead of relying on editor settings. Node, Express and React declarations support strict type checks.
