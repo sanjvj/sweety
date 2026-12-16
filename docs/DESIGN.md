@@ -68,7 +68,7 @@ These dimensions are proposed defaults for screens without implemented CSS. Use 
 | Compact phone from 320px | One column. Allow vertical scroll. No horizontal document scrolling. Reflow long names, access controls, dates and keyboard-open forms. Keep the main action reachable. |
 | Tablet and narrow desktop | Use available space for grouped sections. Collapse navigation before squeezing values. Preserve the date and filter controls when tables become lists. |
 | Wide desktop | Collapsible left rail with wordmark, selected tint, icons, labels and profile. Summary uses a wider chart column and narrower activity column. Prevent stretching form fields across the page. |
-| Authentication | Current split is 47.6% preview and remaining form area above 900px. At 900px and below remove the preview, use compact branding and cap the panel at 440px or 90% width. Check both 900px and 901px. |
+| Authentication | Current split is 47.6% preview and remaining form area above 900px. At 900px and below remove the preview, use compact branding and cap the panel at 25rem or 88% width. Center both forms within their column. Use the same 25rem maximum on desktop, 2.875rem control and button height, 1rem input text and equal-width demo tiles. Check both 900px and 901px. |
 
 **Patient navigation.** Desktop order is Summary, Readings, Reports, Care Team and Settings. The phone bar always reads Summary, History, Reports and Me. History and Readings open the same collection. Me exposes Care Team and settings. Notifications are reachable from the header. Keep selected states labeled. Do not replace Summary with a transient destination as shown in some PNGs.
 
