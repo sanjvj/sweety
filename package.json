@@ -8,7 +8,9 @@
     "lint": "eslint apps packages --max-warnings=0 && prettier --check apps packages",
     "typecheck": "pnpm run build:shared && pnpm -r typecheck",
     "test": "vitest run",
-    "build": "pnpm -r build"
+    "build": "pnpm -r build",
+    "db:generate": "pnpm --filter @sweety/database generate",
+    "db:migrate": "pnpm --filter @sweety/database migrate"
   },
   "devDependencies": {
     "@types/node": "20",

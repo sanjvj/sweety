@@ -6,3 +6,6 @@
 
 ## 2026-12-16 · Workspace foundation
 Use pnpm workspaces and TypeScript project-local builds instead of a separate build orchestrator. React with Vite and Express keep the UI and HTTP process independently deployable. Zod shares validation across processes, while a separate labels export keeps static views small. Vitest covers rules without a browser. ESLint with typescript-eslint and Prettier enforce consistent code in CI instead of relying on editor settings. Node, Express and React declarations support strict type checks.
+
+## 2026-12-16 · PostgreSQL persistence
+Prisma 6 and its matching client provide typed queries and reviewable migrations. Compared with handwritten SQL alone, this reduces mapping work. Retain custom SQL for range checks and one primary doctor per patient. Compose runs PostgreSQL 16 locally and in CI so concurrent inserts exercise real database constraints.
