@@ -12,3 +12,41 @@ Prisma 6 and its matching client provide typed queries and reviewable migrations
 
 ## 2026-12-17 · Patient sign-in
 Use bcrypt and its TypeScript declarations for the required password hashing. Enforce the byte limit before hashing. Store session digests in PostgreSQL so logout can invalidate sessions without a second datastore. The alternative of self-contained tokens complicates immediate revocation. Use Tailwind and its Vite plugin for semantic theme tokens. Vite 8 replaces Vite 6 to resolve bundler warnings when importing validation schemas.
+
+## How to maintain this record
+
+Read [requirements](PRD.md) for outcomes and [design](DESIGN.md) for interface rules. Record the date, issue, alternatives, choice, consequence and status when a decision changes. Mark superseded entries and link the replacement so history remains understandable. Technical proposals in the LLD are not product approvals.
+
+## Product and delivery decisions · 16–17 Dec 2026
+
+| ID | Decision and status | Reason, alternative and cost |
+|---|---|---|
+| D01 | Accepted · independent public Sweety repository, pnpm monorepo, GitHub Flow | One change can cover schema, server and UI. A permanent develop branch adds synchronization overhead. Use separate environments and short-lived branches. The workspace must stay independent of parent projects. |
+| D02 | Accepted · required features first, then all seven bonuses and optional polish | A runnable core protects the three-day deadline. Advanced monitoring, hospital administration and optional recovery services would otherwise compete with validation and reports. |
+| D03 | Accepted · patients register without a doctor, doctors provisioned separately | Self-declared doctor status undermines trust. Requiring a doctor at signup excludes independent trackers. Controlled provisioning adds setup work and does not verify professional credentials by itself. |
+| D04 | Accepted · doctor enters exact ID and patient approves in-app | Phone lookup requires extra identifying data and can be ambiguous. Email adds delivery infrastructure. A public ID is a lookup key only. No global directory. |
+| D05 | Accepted · many-to-many read-only grants, full history including notes, ongoing or 24 hours | A single doctor column cannot support second opinions. Full history gives context at the cost of broader disclosure. Show scope before approval. Changing primary is independent of revoking access. |
+| D06 | Accepted · one optional primary from ongoing doctors | Gives manual review requests a clear destination. Automatically notifying every temporary doctor would be noisy. Automated clinical alerts await reviewed rules and consent in V2. |
+| D07 | Accepted · flexible slot timing and backdating, optional actual time, confirmed destructive actions | Late entry is routine. Enforcing a clock window or signup cutoff loses history. Explicit confirmation protects against accidental deletion or revocation. |
+| D08 | Accepted · general references with visible disclaimer | No universal personalized thresholds, fabricated tolerance or clinical labels. Meal slot alone cannot establish a two-hour interval. Defer personalized plans and escalation. |
+| D09 | Accepted · average and slot views, completeness heatmap and neutral comparisons | A single average can conceal differences between slots. More controls require accessible labels, equivalent tabular data and clear missing observations. |
+| D10 | Accepted · customizable daily reminder, in-app inbox and initials | One local time keeps the scheduler manageable. Avoid phone verification, photo storage and email delivery as prerequisites. Individual slot reminders and external channels are later options. |
+| D11 | Accepted · PDF via print as a stretch item | Browser printing avoids permanent export files and another service. Page layout varies by browser and needs manual testing. CSV remains future scope. |
+| D12 | Accepted · isolated reviewer experiences | Demo shortcuts must not mutate ordinary accounts. Explicit Settings actions load and clear fixtures. Operational isolation and reset behavior need proof before release. |
+| D13 | Accepted · Concept 02 for product, Concept 03 for authentication | The first teal direction and grouped auth fields were rejected. Use coral drop, iPhone-style hierarchy, persistent labels and actual browser comparisons. Desktop auth retains a serif display accent. |
+| D14 | Selected, pending integration · Firebase Hosting and ₹0 ceiling | The static frontend can use preview channels. The API, database, Redis and worker need separate validation. Paid cloud plans and a permanently billed worker are outside scope. |
+
+## Proposed defaults requiring review before the relevant feature
+
+| Question | Working recommendation | Consequence to review |
+|---|---|---|
+| When does consistency tracking start after backfill? | Earlier of registration and earliest recorded day | A single old entry can introduce many missing days. Decide whether to count only explicit pre-registration days instead. |
+| Which measurement is latest when some times are absent? | Use slot order for that date | Keeps a deterministic display without inventing measurement times. |
+| A fifth entry is also a duplicate. Which error wins? | Full-day message for a new fifth entry | An edit of the same row remains valid. A partially filled day shows the slot conflict. |
+| How should a hosted browser reach the API? | Prove compatible same-site routing or another reviewed session design in both environments | The local proxy alone cannot establish preview or live behavior. |
+| What happens if a reminder runs late? | Catch up once on the same patient-local date | Avoid stale reminders. Document best-effort delivery and prove deduplication. |
+| How should interactive demo resets work? | Separate reviewer data from ordinary data and other reviewers | Confirm ownership, retention and reset boundaries before adding a seed path. |
+
+## Tool choices
+
+Installed tooling is recorded in the workspace manifests and [lockfile](../pnpm-lock.yaml). Planned libraries such as TanStack Query, React Hook Form, React Router, Recharts, Redis/BullMQ, React Testing Library, Playwright and logging or HTTP middleware are not implied by mockups. Revisit the need for each before adding it. The existing HTTP tests use fetch. A second HTTP testing library should have a clear benefit. Keep proposed third-party services subject to setup approval.

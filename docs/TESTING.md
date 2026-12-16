@@ -1,10 +1,77 @@
-# Planned checks
-| Layer | Cases and expected behavior |
-|---|---|
-| Shared | Reject blank, decimal, 39 and 601. Accept 40 and 600. Reject tomorrow in patient timezone. |
-| Reports | For 15 Oct 2026 include Oct 1–15 and Sep 1–30 separately. Test January rollover, leap February, empty results and 100, 100, 101 averaging 100.3. |
-| PostgreSQL | Concurrent duplicate inserts persist one row. Conflicting moves leave the original intact. |
-| API | Another patient cannot see or mutate a reading. Pending, revoked and expired doctors cannot read cached reports. |
-| Worker | Retry creates one reminder. Four readings suppress it. |
-| React | Keyboard entry, inline errors, failed save preserves input, delete cancellation preserves record. |
-| Browser | Register, add, edit, verify reports, delete, sign out. Repeat doctor approval and revocation across separate browser contexts. |
+# Verification and release evidence
+
+[Setup](../README.md#local-setup) · [Requirements](PRD.md) · [UI acceptance](DESIGN.md#7-accessibility-and-visual-review) · [CI](../.github/workflows/ci.yml)
+
+## Reproduce the checks
+
+Run the README setup through Prisma generation. Run `pnpm lint` for ESLint and Prettier and `pnpm typecheck` to build shared artifacts and check packages. Then `pnpm test` runs Vitest and `pnpm build` builds the workspace. The database flag is opt-in. Plain unit runs do not establish that the migration or API works.
+
+For the full suite use a disposable database. The following Bash subshell expects the local Compose service from the README, a trusted .env and PostgreSQL client utilities. It creates a fresh database, applies both migrations and removes only the database it successfully created. Never run this against hosted data. The integration tests insert synthetic rows.
+
+```bash
+(
+  set -e
+  set -a
+  source .env
+  set +a
+  export PGHOST=127.0.0.1 PGPORT=55432 PGUSER=sweety PGDATABASE=sweety
+  export PGPASSWORD="$POSTGRES_PASSWORD"
+  db="sweety_test_$(openssl rand -hex 6)"
+  createdb "$db"
+  trap 'dropdb "$db"' EXIT
+  export DATABASE_URL="postgresql://sweety:$POSTGRES_PASSWORD@127.0.0.1:55432/$db"
+  pnpm db:generate
+  pnpm db:migrate
+  pnpm lint
+  pnpm typecheck
+  SWEETY_DB_TEST=1 pnpm test
+  pnpm build
+)
+```
+
+## Existing automated evidence at the December baseline
+
+| Suite | Tests | What it proves |
+|---|---:|---|
+| [Registration](../packages/shared/tests/auth.test.ts) | 5 | Normalization, short or mismatched passwords, byte limit and timezone handling |
+| [Reading schema](../packages/shared/tests/reading.test.ts) | 21 | Required value, accepted boundaries, malformed values, date and leap day, slot, time, note and unknown field handling |
+| [Database](../packages/database/tests/database.test.ts) | 2 | Concurrent slot collision, different owners, edit conflict, range checks, primary and temporary grant constraints |
+| [HTTP authentication](../apps/api/tests/auth.test.ts) | 1 | Reject role injection, register, reject duplicate and wrong password, restore viewer and invalidate on logout |
+
+Each test can contain multiple assertions. The database and HTTP suites require the disposable flag. Existing tests do not establish full patient isolation in future endpoints. Browser screenshots are manual evidence until a runnable suite is committed.
+
+## Acceptance matrix for future PRs
+
+| Case / PRD | Setup and action | Expected outcome | Layer |
+|---|---|---|---|
+| A01 AUTH-01 | Register a patient then refresh and log out | Same ID on refresh. No viewer or private screen after logout. Password hash never returned. | HTTP and browser |
+| A02 ONB-01 | Skip step two, open a second browser and log in | No repeat onboarding. Copy ID still available from Me. | Browser |
+| J01 LOG-01 | Add four slots then submit a fifth. Edit one value without moving slots. | Four unique rows. Helpful full-day error. In-place edit succeeds. | API and database |
+| J02 LOG-02 | Enter blank, 39, 40, 600, 601, 40.5 and tomorrow at local midnight | Accepted endpoints save. Each invalid value preserves input and identifies its field. | Shared and React Testing Library |
+| J03 LOG-01 | Move a reading into an occupied slot, then a free slot across months | Conflict leaves source unchanged. Valid move updates both summaries and affected comparisons. | HTTP and browser |
+| J04 LOG-01 | Cancel deletion then confirm deletion of a final entry | Cancel preserves note. Confirm removes it. Pagination and empty state remain valid. | Browser |
+| J05 LOG-01 | Two patients have entries on the same date. Attempt actions outside the active profile. | Lists, edits, deletion, reports, exports and cache return only authorized data. | HTTP |
+| R01 REP-01 | Select 15 Oct 2026 with entries on Sep 30, Oct 1, Oct 15 and Oct 16 | Daily includes Oct 15. MTD includes Oct 1 and 15. Previous includes Sep 30. | Shared |
+| R02 REP-01 | Test January, leap February, empty period, singleton and 100/100/101 | Correct boundaries, null empty stats, singleton average with one decimal and 100.3 mean. | Shared |
+| R03 REP-02 | Uneven daily counts, missing slot and missing day | Weighted aggregate, null gaps, selectable series, readable data equivalent. | Shared and browser |
+| R04 SUM-01 | Complete yesterday, leave today unfinished, then complete it and delete a past slot | Streak persists, increments and recalculates. Today's partial count is separate. | Shared |
+| R05 EDU-01 | View general reference guide at 320px and 200% zoom | Caveat visible beside ranges, no individualized classifications. | Manual |
+| C01 CARE-01 | Request, decline, request again and cancel | Only intended participants see each request. None grants report access. | HTTP |
+| C02 CARE-01 | Approve temporary access hours after request and warm the cache | Valid until exactly approval plus 24 hours. At expiry deny cached and fresh reads. | HTTP with controlled clock |
+| C03 CARE-01 | Approve two ongoing doctors, transfer primary and revoke one | One primary, one independent active grant, no data loss. No doctor can mutate readings. | Database and browser |
+| C04 CARE-01 | Open a request in two tabs then act on the stale tab after cancellation | No stale approval. UI refreshes to current status. | Browser |
+| P01 PREF-01 | Run reminder twice for users with zero, three and four readings | One notification each for zero and three, none for four. Disabled preferences suppress work. | Worker and database |
+| P02 PREF-01 | Change timezone, run after local midnight and simulate repeated clock hour | No stale or duplicate reminder. Inbox reflects read state across sessions. | Worker |
+| D01 DEMO-01 | Load fixtures, browse both roles and clear them | No ordinary or unrelated reviewer records change. Demo marker remains visible. | End to end |
+| N01 NFR-05 | Disable Redis then read and correct a report | Database-backed counts stay correct. Retry does not duplicate a reminder. | Integration |
+| N02 NFR-03 | Navigate with keyboard and screen reader in both themes | Labels, errors, focus order and recovery are usable. No color-only distinctions. | Manual |
+
+## Release checklist
+
+- [ ] Install from a clean checkout, apply migrations, run all four commands and demonstrate isolated seeding and reset.
+- [ ] Rehearse signup, authentication, four readings, edit, delete, reports, pagination, doctor consent and expiry. Record failing and passing cases in PRs.
+- [ ] Verify seven bonus items individually. Include cache invalidation evidence, actual form interaction tests and a deterministic background job demonstration.
+- [ ] Verify responsive and accessible layouts using the design guide. Capture actual screenshots, including meaningful empty and error states.
+- [ ] Verify development preview and production separation, deployment recovery and ₹0 constraints. Describe unsupported features plainly.
+- [ ] Revisit optional notes, printing, manual review and forgot-password delivery. Move incomplete work to the roadmap.
+- [ ] Check public history, README commands, .env.example, assumptions, seed instructions, reviewer journey, V2 recommendations, screenshot or walkthrough and release notes. Verify the submitted commit and tag.
