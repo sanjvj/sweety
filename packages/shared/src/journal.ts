@@ -164,3 +164,17 @@ export function historyGroups(rows: Entry[]) {
   }
   return Array.from(groups);
 }
+
+// Calendar display uses Monday as the first column and UTC calendar arithmetic.
+export function calendarMonth(anchor: string, offset = 0) {
+  const date = new Date(anchor.slice(0, 7) + '-01T00:00:00Z');
+  date.setUTCMonth(date.getUTCMonth() + offset);
+  const first = date.toISOString().slice(0, 10);
+  const leading = (date.getUTCDay() + 6) % 7;
+  date.setUTCMonth(date.getUTCMonth() + 1, 0);
+  return {
+    first,
+    leading,
+    days: Array.from({ length: date.getUTCDate() }, (_, i) => shiftDay(first, i)),
+  };
+}
