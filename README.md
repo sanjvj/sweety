@@ -2,14 +2,14 @@
 A blood glucose journal for recording four daily readings and reviewing trends with an approved doctor.
 
 ## Status
-Workspace foundation. The web preview lists the four slots. The API exposes a health endpoint. Database-backed routes, authentication and worker execution are pending.
+Local patient registration, sign-in and sign-out are available. The signed-in screen shows account information. Readings and doctor workflows are pending.
 
 [Requirements](docs/PRD.md) · [Design](docs/DESIGN.md) · [Architecture](docs/HLD.md) · [Data and API](docs/LLD.md) · [Verification](docs/TESTING.md) · [Decisions](docs/DECISIONS.md)
 
 This educational project is intended for synthetic data. It does not provide medical advice or emergency monitoring.
 
 ## Local setup
-Use Node 22.13+ on the 22.x line and pnpm 9.15.9. From the repository root run:
+Use Node 22.13+ on the 22.x line and pnpm 9.15.9. Complete database setup below before starting the app. From the repository root run:
 
 ```sh
 pnpm install --frozen-lockfile
@@ -33,4 +33,6 @@ docker compose up -d --wait postgres
 pnpm db:migrate
 ```
 
-Run `docker compose down` to stop PostgreSQL while retaining data. CI generates a separate password and runs `SWEETY_DB_TEST=1 pnpm test` against a disposable database. Only enable that flag with a disposable DATABASE_URL because those tests insert test rows. Local test runs skip those two cases by default.
+Run `docker compose down` to stop PostgreSQL while retaining data. CI generates a separate password and runs `SWEETY_DB_TEST=1 pnpm test` against a disposable database. Only enable that flag with a disposable DATABASE_URL because those tests insert test rows. Local test runs skip database cases by default.
+
+Run the web and API processes from the same shell where you loaded .env. Vite forwards /auth to local port 3000. Use synthetic information while developing. Local authentication is not yet configured for public deployment.
