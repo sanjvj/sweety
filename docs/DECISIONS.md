@@ -50,3 +50,9 @@ Read [requirements](PRD.md) for outcomes and [design](DESIGN.md) for interface r
 ## Tool choices
 
 Installed tooling is recorded in the workspace manifests and [lockfile](../pnpm-lock.yaml). Planned libraries such as TanStack Query, React Hook Form, React Router, Recharts, Redis/BullMQ, React Testing Library, Playwright and logging or HTTP middleware are not implied by mockups. Revisit the need for each before adding it. The existing HTTP tests use fetch. A second HTTP testing library should have a clear benefit. Keep proposed third-party services subject to setup approval.
+
+## 2026-12-17 · Brand artwork
+Use responsive SVG outlines traced from the approved desktop and mobile sign-in images. Native text rendering changed the letter shapes across devices. The favicon reuses the compact silhouette. Potrace and pngjs were temporary tracing tools outside the workspace. Only the vector assets ship, with no additional application dependencies.
+
+## 2026-12-17 · Authentication typography
+System fonts changed heading shapes and character widths on Linux. Use local Latin WOFF2 assets for Inter and DM Serif Display with fallback fonts for other scripts. These are visual matches to the reference PNGs, which contain no editable type information. Keep text selectable and maintain the independently traced brand artwork. Fontsource distributes both [Inter](https://fontsource.org/fonts/inter) and [DM Serif Display](https://fontsource.org/fonts/dm-serif-display). License files accompany the assets. No remote font request is needed at runtime.

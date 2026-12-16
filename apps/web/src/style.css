@@ -1,5 +1,20 @@
 @import 'tailwindcss';
+/* Local Latin subsets via https://fontsource.org/ with licenses in public/fonts. */
+@font-face {
+  font-family: Inter;
+  src: url('/fonts/inter.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'DM Serif Display';
+  src: url('/fonts/dm-serif-display.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
 @theme {
+  --font-sans: Inter, -apple-system, system-ui, sans-serif;
+  --font-display: 'DM Serif Display', Georgia, serif;
   --color-canvas: #fff;
   --color-ink: #09090b;
   --color-muted: #505663;
@@ -21,7 +36,7 @@
 }
 body {
   @apply bg-canvas text-ink antialiased;
-  font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
+  font-family: var(--font-sans);
 }
 button {
   @apply cursor-pointer disabled:opacity-60;
@@ -31,21 +46,21 @@ button {
   grid-template-columns: 47.6% 1fr;
   min-height: 100svh;
   --unit: min(1vw, 1.43vh, 16px);
-  font-size: clamp(16px, calc(1.55 * var(--unit)), 24px);
-  letter-spacing: -0.018em;
+  font-size: clamp(16px, calc(1.55 * var(--unit)), 20px);
+  letter-spacing: -0.009em;
 }
 .brand {
   display: flex;
   align-items: center;
-  gap: 0.33em;
-  font-size: clamp(26px, 3vw, 48px);
-  font-weight: 750;
-  letter-spacing: -0.038em;
   line-height: 1.1;
 }
-.brand svg:first-child {
-  width: 0.87em;
-  color: var(--color-highlight);
+.brand picture {
+  width: clamp(150px, 14.25vw, 228px);
+  flex: none;
+}
+.brand img {
+  width: 100%;
+  display: block;
 }
 .curve {
   overflow: visible;
@@ -70,13 +85,13 @@ button {
 }
 .preview h2,
 .sample strong {
-  font-family: Georgia, 'Times New Roman', serif;
-  letter-spacing: -0.047em;
-  font-weight: 700;
+  font-family: var(--font-display);
+  letter-spacing: -0.024em;
+  font-weight: 400;
 }
 .preview h2 {
   font-size: calc(6.7 * var(--unit));
-  line-height: 0.94;
+  line-height: 0.96;
   margin: 0.84em 0 0.86em;
 }
 .wave {
@@ -88,7 +103,7 @@ button {
   height: 39%;
 }
 .sample {
-  width: 87%;
+  width: min(87%, 28rem);
   margin: auto;
   background: var(--color-canvas);
   border-radius: 1.2em;
@@ -99,12 +114,13 @@ button {
 .sample b,
 .sample div {
   font-size: 1.5em;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.033em;
   color: var(--color-ink);
   line-height: 1.1;
 }
 .sample strong {
-  font-size: 2.1em;
+  font-size: 2.16em;
+  letter-spacing: 0;
 }
 .sample .curve {
   width: 100%;
@@ -116,14 +132,15 @@ button {
 .panel {
   align-self: center;
   justify-self: center;
-  width: 68%;
+  width: min(82%, 25rem);
+  font-size: 1rem;
   padding: 2em 0;
 }
 .panel h1 {
   font-size: 2.66em;
   line-height: 1.08;
   letter-spacing: -0.043em;
-  font-weight: 750;
+  font-weight: 755;
 }
 .subtitle,
 .switch {
@@ -152,9 +169,9 @@ button {
 .control {
   display: flex;
   align-items: center;
-  gap: 0.8em;
-  padding: 0 1.1em;
-  height: max(48px, 2.8em);
+  gap: 0.65rem;
+  padding: 0 0.875rem;
+  height: 2.875rem;
   border: 1px solid var(--color-edge);
   border-radius: 0.68em;
   color: var(--color-muted);
@@ -171,24 +188,27 @@ button {
   flex: none;
 }
 .control button {
-  padding: 0.45em;
-  margin: -0.45em;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: -0.75rem;
 }
 .control input {
   min-width: 0;
   flex: 1;
   outline: none;
   color: var(--color-ink);
-  font-size: 1.03em;
+  font-size: 1rem;
   caret-color: var(--color-highlight);
 }
 .action {
   width: 100%;
   background: linear-gradient(120deg, var(--color-highlight), var(--color-accent));
   color: var(--color-canvas);
-  font-size: 1.18em;
+  font-size: 1.0625rem;
   font-weight: 700;
-  height: max(48px, 2.4em);
+  height: 2.875rem;
   border-radius: 0.56em;
   margin-top: 0.4em;
 }
@@ -255,13 +275,16 @@ dialog::backdrop {
   .panel {
     min-width: 0;
     margin: auto;
-    width: min(90%, 440px);
-    padding: 2.8em 0 1.45em;
+    width: min(88%, 25rem);
+    padding: 2rem 0;
   }
   .panel > .brand {
     display: flex;
     font-size: 1.8em;
     margin-bottom: 1.5em;
+  }
+  .brand picture {
+    width: clamp(110px, 32vw, 144px);
   }
   .brand .curve {
     display: block;
@@ -270,7 +293,7 @@ dialog::backdrop {
     margin-left: auto;
   }
   .panel h1 {
-    font-size: clamp(30px, 9.6vw, 42px);
+    font-size: clamp(30px, 9.65vw, 42px);
   }
   .signup .subtitle {
     display: block;
@@ -278,62 +301,33 @@ dialog::backdrop {
   .subtitle {
     margin-top: 0.52em;
   }
-  .fields {
-    margin-top: 2em;
-    gap: 1.32em;
-  }
-  .field-label {
-    margin-bottom: 0.65em;
-  }
-  .control {
-    height: 3.12em;
-    border-radius: 0.8em;
-    padding: 0 1em;
-  }
-  .control input {
-    font-size: 1.1em;
-  }
-  .action {
-    height: 2.65em;
-    border-radius: 0.7em;
-  }
-  .switch {
-    margin-top: 1em;
-  }
-  .explore {
-    margin-top: 2.1em;
-    padding-top: 1.8em;
-  }
   .explore h2 {
-    font-size: 1.37em;
-  }
-  .explore > div > button {
-    padding: 1.1em 0;
+    font-size: 1.38em;
   }
 }
-.brand,
 .panel h1,
 .explore h2,
 .action {
-  font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-  letter-spacing: -0.045em;
+  font-family: var(--font-sans);
+  letter-spacing: -0.033em;
 }
-.brand,
 .panel h1 {
-  font-weight: 750;
+  font-weight: 755;
 }
 .action {
   letter-spacing: -0.02em;
 }
-@media (max-width: 900px) {
-  .control svg {
-    width: 1.32em;
+@media (min-width: 901px) {
+  .panel h1 {
+    letter-spacing: -0.048em;
   }
-  .control input {
-    font-size: 1.13em;
+  .sample strong {
+    display: inline-block;
+    transform: scaleX(1.1);
+    transform-origin: left;
+    margin-right: 0.16em;
   }
-  .subtitle,
-  .switch {
-    font-size: 1.08em;
-  }
+}
+.explore h2 {
+  letter-spacing: -0.022em;
 }

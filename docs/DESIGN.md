@@ -24,7 +24,7 @@ The linked PNGs travel with the repository. They are design targets, not working
 
 Sweety should feel familiar to an iPhone user reading a health summary. Lead with one value or decision per surface. Distinguish headings, values, context and actions with size and weight before adding color. The application should remain recognizable when the phone is in dark mode or the user enlarges text.
 
-**Mark.** Reuse [Brand in visuals.tsx](../apps/web/src/visuals.tsx). The plain coral drop has a softly pointed top, curved shoulders and rounded base in a 40 × 48 viewBox. Pair it with the bold neutral Sweety wordmark on one baseline. Preserve the aspect ratio. The current drop width is 0.87em and the gap is 0.33em. Use the same silhouette alone for a small app mark or planned favicon. Never approximate it with a rotated square, generic emoji or unrelated medical cross.
+**Mark.** Use [Brand](../apps/web/src/visuals.tsx) with the [desktop](../apps/web/public/brand/desktop.svg) and [compact](../apps/web/public/brand/compact.svg) SVG artwork traced from the Concept 03 sign-in references. Both the coral drop and Sweety lettering are outlines. Keep their relative size and space fixed. At 900px and below use the compact version. The [favicon](../apps/web/public/brand/drop.svg) uses the compact drop. The SVGs contain their own theme tokens. Never typeset the name over the artwork or replace the droplet with a CSS shape.
 
 **Signature.** A fine coral line with three hollow points beside the compact mobile wordmark echoes the seven-point chart in the desktop sample. It is decorative, noninteractive and hidden from assistive technology. Use the faint blush wash behind authentication only. Keep real charts labeled and visually distinguishable from sample artwork.
 
@@ -50,14 +50,14 @@ Sweety should feel familiar to an iPhone user reading a health summary. Lead wit
 
 | Role | Recommended starting scale | Treatment |
 |---|---|---|
-| Page heading | 32–38px mobile, 40–56px desktop | System sans, bold, tight tracking, allow wrapping |
+| Page heading | 32–38px mobile, 40–56px desktop | Inter, bold, tight tracking, allow wrapping |
 | Section heading | 20–24px | Semibold or bold, left aligned |
 | Main value | 48–64px mobile, 60–80px desktop | Tabular numerals, strong weight, unit smaller on the baseline |
 | Field and body | 16–18px | Regular text, persistent semibold labels, comfortable line height |
 | Supporting copy | 14–16px | Secondary contrast, readable at enlarged text sizes |
-| Authentication display | Fluid to available column | Georgia or Times-style serif only for “Your day in readings.” and the sample number |
+| Authentication display | Fluid to available column | DM Serif Display only for “Your day in readings.” and the sample number |
 
-Use the device system stack, with appropriate Helvetica, Arial and sans-serif fallbacks. Do not bundle proprietary system fonts. Compare actual text widths across platforms. Keep units attached to their numbers. Format as `126 mg/dL`, `132.4 mg/dL` for averages, `16 Dec 2026` for dates and localized time such as `2:15 PM`. Include the year on historical periods. Omit unknown measurement times. Use the stored ID format rather than the shorter illustrative ID.
+Use locally hosted Inter for UI text and DM Serif Display for the authentication preview. Use system fallbacks while loading or for unsupported characters. The SVG wordmark never uses a text font. Do not bundle proprietary system fonts. Compare actual text widths across platforms. Keep units attached to their numbers. Format as `126 mg/dL`, `132.4 mg/dL` for averages, `16 Dec 2026` for dates and localized time such as `2:15 PM`. Include the year on historical periods. Omit unknown measurement times. Use the stored ID format rather than the shorter illustrative ID.
 
 ## 4. Layout and component rules
 
@@ -68,7 +68,7 @@ These dimensions are proposed defaults for screens without implemented CSS. Use 
 | Compact phone from 320px | One column. Allow vertical scroll. No horizontal document scrolling. Reflow long names, access controls, dates and keyboard-open forms. Keep the main action reachable. |
 | Tablet and narrow desktop | Use available space for grouped sections. Collapse navigation before squeezing values. Preserve the date and filter controls when tables become lists. |
 | Wide desktop | Collapsible left rail with wordmark, selected tint, icons, labels and profile. Summary uses a wider chart column and narrower activity column. Prevent stretching form fields across the page. |
-| Authentication | Current split is 47.6% preview and remaining form area above 900px. At 900px and below remove the preview, use compact branding and cap the panel at 440px or 90% width. Check both 900px and 901px. |
+| Authentication | Current split is 47.6% preview and remaining form area above 900px. At 900px and below remove the preview, use compact branding and cap the panel at 25rem or 88% width. Center both forms within their column. Use the same 25rem maximum on desktop, 2.875rem control and button height, 1rem input text and equal-width demo tiles. Check both 900px and 901px. |
 
 **Patient navigation.** Desktop order is Summary, Readings, Reports, Care Team and Settings. The phone bar always reads Summary, History, Reports and Me. History and Readings open the same collection. Me exposes Care Team and settings. Notifications are reachable from the header. Keep selected states labeled. Do not replace Summary with a transient destination as shown in some PNGs.
 
