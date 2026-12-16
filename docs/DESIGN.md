@@ -50,14 +50,14 @@ Sweety should feel familiar to an iPhone user reading a health summary. Lead wit
 
 | Role | Recommended starting scale | Treatment |
 |---|---|---|
-| Page heading | 32–38px mobile, 40–56px desktop | System sans, bold, tight tracking, allow wrapping |
+| Page heading | 32–38px mobile, 40–56px desktop | Inter, bold, tight tracking, allow wrapping |
 | Section heading | 20–24px | Semibold or bold, left aligned |
 | Main value | 48–64px mobile, 60–80px desktop | Tabular numerals, strong weight, unit smaller on the baseline |
 | Field and body | 16–18px | Regular text, persistent semibold labels, comfortable line height |
 | Supporting copy | 14–16px | Secondary contrast, readable at enlarged text sizes |
-| Authentication display | Fluid to available column | Georgia or Times-style serif only for “Your day in readings.” and the sample number |
+| Authentication display | Fluid to available column | DM Serif Display only for “Your day in readings.” and the sample number |
 
-Use the device system stack, with appropriate Helvetica, Arial and sans-serif fallbacks. Do not bundle proprietary system fonts. Compare actual text widths across platforms. Keep units attached to their numbers. Format as `126 mg/dL`, `132.4 mg/dL` for averages, `16 Dec 2026` for dates and localized time such as `2:15 PM`. Include the year on historical periods. Omit unknown measurement times. Use the stored ID format rather than the shorter illustrative ID.
+Use locally hosted Inter for UI text and DM Serif Display for the authentication preview. Use system fallbacks while loading or for unsupported characters. The SVG wordmark never uses a text font. Do not bundle proprietary system fonts. Compare actual text widths across platforms. Keep units attached to their numbers. Format as `126 mg/dL`, `132.4 mg/dL` for averages, `16 Dec 2026` for dates and localized time such as `2:15 PM`. Include the year on historical periods. Omit unknown measurement times. Use the stored ID format rather than the shorter illustrative ID.
 
 ## 4. Layout and component rules
 
