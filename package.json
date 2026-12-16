@@ -1,0 +1,21 @@
+{
+  "name": "sweety",
+  "private": true,
+  "packageManager": "pnpm@9.15.9",
+  "scripts": {
+    "dev": "pnpm run build:shared && pnpm --parallel --filter @sweety/web --filter @sweety/api dev",
+    "build:shared": "pnpm --filter @sweety/shared build",
+    "lint": "eslint apps packages --max-warnings=0 && prettier --check apps packages",
+    "typecheck": "pnpm run build:shared && pnpm -r typecheck",
+    "test": "vitest run",
+    "build": "pnpm -r build"
+  },
+  "devDependencies": {
+    "@types/node": "20",
+    "eslint": "10",
+    "prettier": "3",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8",
+    "vitest": "3"
+  }
+}
