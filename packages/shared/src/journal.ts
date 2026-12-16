@@ -129,3 +129,38 @@ export const reportResult = z.strictObject({
   lowest: z.int().nullable(),
 });
 export type Report = z.infer<typeof reportResult>;
+
+export const summaryQuery = z.strictObject({ date: day.optional() });
+export const summaryResult = z.strictObject({
+  date: day,
+  today: day,
+  week: z.array(entrySchema),
+  streak: z.int().nonnegative(),
+});
+export function streakThrough(date: string, completeDates: Set<string>) {
+  let current = completeDates.has(date) ? date : shiftDay(date, -1);
+  let count = 0;
+  while (completeDates.has(current)) {
+    count++;
+    current = shiftDay(current, -1);
+  }
+  return count;
+}
+export function dayView(summary: z.infer<typeof summaryResult>) {
+  const rows = summary.week.filter((r) => r.date === summary.date);
+  return {
+    rows,
+    latest: latest(rows),
+    free: firstFree(rows),
+    trend: dailyTrend(shiftDay(summary.date, -6), summary.date, summary.week),
+  };
+}
+export function historyGroups(rows: Entry[]) {
+  const groups = new Map<string, Entry[]>();
+  for (const row of rows) {
+    const group = groups.get(row.date) ?? [];
+    group.push(row);
+    groups.set(row.date, group);
+  }
+  return Array.from(groups);
+}

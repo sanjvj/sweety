@@ -125,6 +125,10 @@ describe.skipIf(process.env.SWEETY_DB_TEST !== '1')('patient journal', () => {
       await (await api('/readings?from=2024-06-02&to=2024-06-02&page=2&limit=2')).json(),
     );
     expect(page.total).toBe(4);
+    expect(await (await api('/readings/summary?date=2024-06-02')).json()).toMatchObject({
+      streak: 1,
+      date: '2024-06-02',
+    });
     expect(page.items.map((i) => i.slot)).toEqual(['lunch', 'dinner']);
   });
   it('reports a full previous month, month to date and daily with distinct cutoffs', async () => {

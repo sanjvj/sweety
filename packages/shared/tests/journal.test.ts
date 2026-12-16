@@ -82,3 +82,21 @@ it('averages readings once and leaves gaps', () => {
     null,
   ]);
 });
+
+import { streakThrough, dayView, historyGroups } from '../src/journal.js';
+it('keeps yesterday’s streak until today is complete and stops at gaps', () => {
+  const days = new Set(['2026-10-11', '2026-10-13', '2026-10-14']);
+  expect(streakThrough(a.date, days)).toBe(2);
+  days.add(a.date);
+  expect(streakThrough(a.date, days)).toBe(3);
+  days.delete('2026-10-14');
+  expect(streakThrough(a.date, days)).toBe(1);
+  expect(streakThrough(a.date, new Set())).toBe(0);
+});
+it('separates latest from the average and groups history', () => {
+  const week = [a, b, { ...b, date: '2026-10-14' }];
+  const view = dayView({ week, today: a.date, date: a.date, streak: 0 });
+  expect(view.latest).toEqual(b);
+  expect(view.trend.at(-1)?.average).toBe(102.5);
+  expect(historyGroups(week).map(([date]) => date)).toEqual([a.date, '2026-10-14']);
+});

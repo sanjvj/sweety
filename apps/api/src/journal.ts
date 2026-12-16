@@ -13,6 +13,11 @@ import {
   reportQuery,
   reportResult,
   statistics,
+  summaryQuery,
+  summaryResult,
+  shiftDay,
+  streakThrough,
+  slots,
 } from '@sweety/shared';
 import { digest } from './auth.js';
 
@@ -173,6 +178,42 @@ export function journal(db: PrismaClient): express.Router {
   router.post('/readings', write);
   router.patch('/readings/:id', write);
   router.delete('/readings/:id', write);
+  router.get(
+    '/readings/summary',
+    patientOnly(db, async (req, res, { patientId, today }) => {
+      const parsed = summaryQuery.safeParse(req.query);
+      if (!parsed.success) throw new Problem(400, 'Choose a valid date.');
+      const date = parsed.data.date ?? today;
+      if (date > today) throw new Problem(400, 'Date cannot be in the future.');
+      const [rows, days] = await db.$transaction(
+        [
+          db.reading.findMany({
+            where: {
+              patientId,
+              date: { gte: new Date(shiftDay(date, -6)), lte: new Date(date) },
+            },
+            orderBy,
+          }),
+          db.reading.groupBy({
+            by: ['date'],
+            orderBy: { date: 'desc' },
+            where: { patientId, date: { lte: new Date(date) } },
+            having: { slot: { _count: { equals: slots.length } } },
+          }),
+        ],
+        { isolationLevel: 'RepeatableRead' },
+      );
+      const complete = new Set(days.map((row) => row.date.toISOString().slice(0, 10)));
+      res.json(
+        summaryResult.parse({
+          today,
+          date,
+          week: rows.map(serialize),
+          streak: streakThrough(date, complete),
+        }),
+      );
+    }),
+  );
   router.get(
     '/readings/:id',
     patientOnly(db, async (req, res, { patientId }) => {
