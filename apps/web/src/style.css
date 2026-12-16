@@ -1,12 +1,12 @@
 @import 'tailwindcss';
 @theme {
   --color-canvas: #fff;
-  --color-ink: #16161b;
-  --color-muted: #585968;
-  --color-accent: #d62a43;
+  --color-ink: #09090b;
+  --color-muted: #505663;
+  --color-accent: #ed3643;
   --color-wash: #fff0f3;
   --color-edge: #afb1bf;
-  --color-highlight: #ff5163;
+  --color-highlight: #ff434e;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -21,14 +21,319 @@
 }
 body {
   @apply bg-canvas text-ink antialiased;
-  font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
 }
 button {
   @apply cursor-pointer disabled:opacity-60;
 }
-.action {
-  @apply rounded-2xl bg-accent text-canvas w-full py-4 font-semibold;
+.auth {
+  display: grid;
+  grid-template-columns: 47.6% 1fr;
+  min-height: 100svh;
+  --unit: min(1vw, 1.43vh, 16px);
+  font-size: clamp(16px, calc(1.55 * var(--unit)), 24px);
+  letter-spacing: -0.018em;
 }
-input {
-  @apply w-full border border-edge rounded-2xl px-4 py-3 pr-16 font-normal focus:outline-2 focus:outline-accent focus:border-transparent;
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.33em;
+  font-size: clamp(26px, 3vw, 48px);
+  font-weight: 750;
+  letter-spacing: -0.038em;
+  line-height: 1.1;
+}
+.brand svg:first-child {
+  width: 0.87em;
+  color: var(--color-highlight);
+}
+.curve {
+  overflow: visible;
+}
+.curve,
+.wave {
+  color: var(--color-highlight);
+}
+.brand .curve,
+.panel > .brand {
+  display: none;
+}
+.preview {
+  position: relative;
+  isolation: isolate;
+  padding: calc(3.5 * var(--unit)) 9%;
+  background: linear-gradient(
+    135deg,
+    var(--color-wash),
+    color-mix(in srgb, var(--color-wash) 78%, var(--color-canvas))
+  );
+}
+.preview h2,
+.sample strong {
+  font-family: Georgia, 'Times New Roman', serif;
+  letter-spacing: -0.047em;
+  font-weight: 700;
+}
+.preview h2 {
+  font-size: calc(6.7 * var(--unit));
+  line-height: 0.94;
+  margin: 0.84em 0 0.86em;
+}
+.wave {
+  position: absolute;
+  z-index: -1;
+  width: 100%;
+  left: 0;
+  top: 36%;
+  height: 39%;
+}
+.sample {
+  width: 87%;
+  margin: auto;
+  background: var(--color-canvas);
+  border-radius: 1.2em;
+  padding: 1.35em 1.88em;
+  color: var(--color-muted);
+  box-shadow: 0 1em 2em -0.6em color-mix(in srgb, var(--color-accent) 18%, transparent);
+}
+.sample b,
+.sample div {
+  font-size: 1.5em;
+  letter-spacing: -0.045em;
+  color: var(--color-ink);
+  line-height: 1.1;
+}
+.sample strong {
+  font-size: 2.1em;
+}
+.sample .curve {
+  width: 100%;
+  margin: 0.65em 0 0.32em;
+}
+.sample i {
+  font-size: 0.84em;
+}
+.panel {
+  align-self: center;
+  justify-self: center;
+  width: 68%;
+  padding: 2em 0;
+}
+.panel h1 {
+  font-size: 2.66em;
+  line-height: 1.08;
+  letter-spacing: -0.043em;
+  font-weight: 750;
+}
+.subtitle,
+.switch {
+  color: var(--color-muted);
+  line-height: 1.4;
+}
+.subtitle {
+  margin-top: 0.24em;
+  font-size: 1.07em;
+}
+.signup .subtitle {
+  display: none;
+}
+.fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.18em;
+  margin-top: 1.65em;
+}
+.field-label {
+  display: block;
+  font-weight: 700;
+  margin-bottom: 0.48em;
+  line-height: 1.22;
+}
+.control {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  padding: 0 1.1em;
+  height: max(48px, 2.8em);
+  border: 1px solid var(--color-edge);
+  border-radius: 0.68em;
+  color: var(--color-muted);
+  background: var(--color-canvas);
+}
+.control:focus-within {
+  border-color: var(--color-highlight);
+  box-shadow:
+    0 0 0 0.04em var(--color-highlight),
+    0 0.18em 0.8em color-mix(in srgb, var(--color-highlight) 12%, transparent);
+}
+.control svg {
+  width: 1.18em;
+  flex: none;
+}
+.control button {
+  padding: 0.45em;
+  margin: -0.45em;
+}
+.control input {
+  min-width: 0;
+  flex: 1;
+  outline: none;
+  color: var(--color-ink);
+  font-size: 1.03em;
+  caret-color: var(--color-highlight);
+}
+.action {
+  width: 100%;
+  background: linear-gradient(120deg, var(--color-highlight), var(--color-accent));
+  color: var(--color-canvas);
+  font-size: 1.18em;
+  font-weight: 700;
+  height: max(48px, 2.4em);
+  border-radius: 0.56em;
+  margin-top: 0.4em;
+}
+.switch {
+  margin-top: 0.75em;
+}
+.signup .switch {
+  text-align: center;
+}
+.explore {
+  border-top: 1px solid color-mix(in srgb, var(--color-edge) 60%, transparent);
+  margin-top: 1.65em;
+  padding-top: 1.5em;
+}
+.explore h2 {
+  font-size: 1.3em;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+  margin-bottom: 0.8em;
+}
+.explore > div > button {
+  background: var(--color-canvas);
+  border: 1px solid var(--color-edge);
+  border-radius: 0.8em;
+  font-weight: 700;
+  padding: 0.8em 0;
+}
+.explore svg {
+  width: 1.8em;
+  color: var(--color-highlight);
+  margin: 0 auto 0.42em;
+}
+.explore > div > button:hover {
+  border-color: var(--color-highlight);
+}
+dialog {
+  margin: auto;
+  padding: 1.5em;
+  border-radius: 1em;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  max-width: min(92%, 26rem);
+}
+dialog p {
+  margin-bottom: 1em;
+}
+dialog::backdrop {
+  background: color-mix(in srgb, var(--color-ink) 25%, transparent);
+}
+@media (max-width: 900px) {
+  .auth {
+    display: flex;
+    background: linear-gradient(
+      var(--color-wash),
+      var(--color-canvas) 42%,
+      color-mix(in srgb, var(--color-wash) 34%, var(--color-canvas))
+    );
+    font-size: clamp(16px, 4.1vw, 18px);
+  }
+  .preview {
+    display: none;
+  }
+  .panel {
+    min-width: 0;
+    margin: auto;
+    width: min(90%, 440px);
+    padding: 2.8em 0 1.45em;
+  }
+  .panel > .brand {
+    display: flex;
+    font-size: 1.8em;
+    margin-bottom: 1.5em;
+  }
+  .brand .curve {
+    display: block;
+    width: 59%;
+    min-width: 0;
+    margin-left: auto;
+  }
+  .panel h1 {
+    font-size: clamp(30px, 9.6vw, 42px);
+  }
+  .signup .subtitle {
+    display: block;
+  }
+  .subtitle {
+    margin-top: 0.52em;
+  }
+  .fields {
+    margin-top: 2em;
+    gap: 1.32em;
+  }
+  .field-label {
+    margin-bottom: 0.65em;
+  }
+  .control {
+    height: 3.12em;
+    border-radius: 0.8em;
+    padding: 0 1em;
+  }
+  .control input {
+    font-size: 1.1em;
+  }
+  .action {
+    height: 2.65em;
+    border-radius: 0.7em;
+  }
+  .switch {
+    margin-top: 1em;
+  }
+  .explore {
+    margin-top: 2.1em;
+    padding-top: 1.8em;
+  }
+  .explore h2 {
+    font-size: 1.37em;
+  }
+  .explore > div > button {
+    padding: 1.1em 0;
+  }
+}
+.brand,
+.panel h1,
+.explore h2,
+.action {
+  font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  letter-spacing: -0.045em;
+}
+.brand,
+.panel h1 {
+  font-weight: 750;
+}
+.action {
+  letter-spacing: -0.02em;
+}
+@media (max-width: 900px) {
+  .control svg {
+    width: 1.32em;
+  }
+  .control input {
+    font-size: 1.13em;
+  }
+  .subtitle,
+  .switch {
+    font-size: 1.08em;
+  }
 }

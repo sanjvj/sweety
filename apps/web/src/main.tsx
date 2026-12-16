@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { authError, viewer, type Viewer } from '@sweety/shared';
 import './style.css';
+import { Brand, Icon, Preview } from './visuals.js';
 
 async function request(path: string, body?: object) {
   const response = await fetch(
@@ -32,12 +33,26 @@ function Field({
   const [visible, toggle] = useState(false);
   return (
     <div>
-      <label htmlFor={name} className="block font-semibold mb-2">
+      <label htmlFor={name} className="field-label">
         {label}
       </label>
-      <div className="relative">
+      <div className="control">
+        <Icon
+          name={type === 'password' ? 'lock' : name === 'name' ? 'person' : 'email'}
+        />
         <input
           required
+          placeholder={
+            name === 'confirmPassword'
+              ? 'Re-enter your password'
+              : name === 'name'
+                ? 'Enter your name'
+                : name === 'email'
+                  ? 'Enter your email'
+                  : autoComplete === 'new-password'
+                    ? 'At least 8 characters'
+                    : 'Enter your password'
+          }
           id={name}
           name={name}
           type={visible ? 'text' : type}
@@ -47,21 +62,13 @@ function Field({
           <button
             type="button"
             aria-label={(visible ? 'Hide ' : 'Show ') + label}
-            className="absolute right-4 inset-y-0 text-accent text-sm"
+            aria-pressed={visible}
             onClick={() => toggle(!visible)}
           >
-            {visible ? 'Hide' : 'Show'}
+            <Icon name="eye" slash={visible} />
           </button>
         )}
       </div>
-    </div>
-  );
-}
-function Brand() {
-  return (
-    <div className="flex items-center gap-3 font-bold text-3xl tracking-tight">
-      <span className="block bg-highlight rounded-full rounded-tl-none rotate-45 size-6" />
-      Sweety
     </div>
   );
 }
@@ -128,41 +135,19 @@ function App() {
     );
   const title = register ? 'Create account' : 'Sign in';
   return (
-    <main className="min-h-screen grid lg:grid-cols-2">
-      <aside className="hidden lg:flex flex-col justify-center bg-wash p-16 gap-14">
+    <main className={'auth ' + (register ? 'signup' : 'signin')}>
+      <Preview />
+      <section className="panel">
         <Brand />
-        <h2 className="text-7xl font-bold tracking-tighter">
-          Your day in
-          <br />
-          readings.
-        </h2>
-        <div className="bg-canvas p-8 rounded-3xl space-y-3">
-          <b>Glucose</b>
-          <div>
-            <strong className="text-6xl">126</strong> mg/dL
-          </div>
-          <p>After lunch</p>
-          <svg viewBox="0 0 360 80" className="text-highlight w-full" aria-hidden="true">
-            <path
-              d="M0 65 Q60 60 100 29 T210 27 T360 14"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="3"
-            />
-          </svg>
-          <small>Sample data</small>
-        </div>
-      </aside>
-      <section className="mx-auto my-auto w-full max-w-md px-6 py-12 space-y-7">
-        <div className="lg:hidden">
-          <Brand />
-        </div>
-        <h1 className="text-4xl font-bold tracking-tight">
-          {register ? title : 'Welcome back'}
-        </h1>
+        <h1>{register ? title : 'Welcome back'}</h1>
+        <p className="subtitle">
+          {register
+            ? 'Start tracking your daily readings.'
+            : 'Sign in to see your latest readings.'}
+        </p>
         <form
           key={title}
-          className="space-y-5"
+          className="fields"
           onSubmit={(event) => {
             event.preventDefault();
             const data = Object.fromEntries(new FormData(event.currentTarget));
@@ -184,7 +169,6 @@ function App() {
           />
           {register && (
             <>
-              <small>Use at least 8 characters.</small>
               <Field
                 label="Confirm password"
                 name="confirmPassword"
@@ -198,7 +182,7 @@ function App() {
             {busy ? 'Please wait…' : title}
           </button>
         </form>
-        <p className="text-muted">
+        <p className="switch">
           {register ? 'Already have an account?' : 'New to Sweety?'}{' '}
           <button
             disabled={busy}
@@ -211,6 +195,41 @@ function App() {
             {register ? 'Sign in' : 'Create account'}
           </button>
         </p>
+        {!register && (
+          <div className="explore">
+            <h2>Explore with sample data</h2>
+            <div className="grid grid-cols-2 gap-4">
+              {(['Patient', 'Doctor'] as const).map((role) => (
+                <button
+                  type="button"
+                  key={role}
+                  onClick={() =>
+                    document
+                      .querySelector<HTMLDialogElement>('#tour-' + role)
+                      ?.showModal()
+                  }
+                >
+                  <Icon name={role === 'Patient' ? 'person' : 'doctor'} />
+                  {role} demo
+                </button>
+              ))}
+            </div>
+            {['Patient', 'Doctor'].map((role) => (
+              <dialog key={role} id={'tour-' + role} aria-label={role + ' demo'}>
+                <h2>{role} demo preview</h2>
+                <p>
+                  {role === 'Patient'
+                    ? 'Track four readings each day and share reports with a doctor you approve.'
+                    : 'Review reports only after the patient approves your request.'}
+                </p>
+                <p>Interactive demo accounts are coming soon.</p>
+                <form method="dialog">
+                  <button className="action">Close</button>
+                </form>
+              </dialog>
+            ))}
+          </div>
+        )}
       </section>
     </main>
   );
