@@ -1,3 +1,4 @@
+import { Appearance } from './Appearance.js';
 import { Journal } from './journal/Journal.js';
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -155,6 +156,7 @@ function App() {
   const title = register ? 'Create account' : 'Sign in';
   return (
     <main className={'auth ' + (register ? 'signup' : 'signin')}>
+      <Appearance />
       <Preview />
       <section className="panel">
         <Brand />

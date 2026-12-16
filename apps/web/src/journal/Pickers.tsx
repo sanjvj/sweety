@@ -1,0 +1,265 @@
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { calendarMonth, slots, slotLabels } from '@sweety/shared';
+import { Icon } from '../visuals.js';
+import { displayDate, displayTime } from './client.js';
+import './pickers.css';
+
+export const slotOptions = slots.map((value) => ({ value, label: slotLabels[value] }));
+type Field = {
+  label: string;
+  value: string;
+  onChange: (next: string) => void;
+  name?: string;
+};
+function Picker({
+  label,
+  value,
+  name,
+  text,
+  icon,
+  children,
+}: Omit<Field, 'onChange'> & {
+  text: string;
+  icon: 'calendar' | 'down' | 'History';
+  children: (close: () => void) => React.ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const panel = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    if (open) panel.current?.showModal();
+  }, [open]);
+  const close = () => panel.current?.close();
+  return (
+    <>
+      {name && <input type="hidden" name={name} value={value} />}
+      <button
+        type="button"
+        className="picker-trigger"
+        aria-label={label + ', ' + text}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={() => setOpen(true)}
+      >
+        {text}
+        <Icon name={icon} />
+      </button>
+      {open && (
+        <dialog
+          onCancel={(e) => e.stopPropagation()}
+          className="picker"
+          ref={panel}
+          aria-label={label}
+          onClose={() => setOpen(false)}
+          onClick={(e) => {
+            if (e.target === panel.current) close();
+          }}
+        >
+          <div className="picker-body">
+            <header>
+              <h2>{label}</h2>
+              <button type="button" onClick={close}>
+                Cancel
+              </button>
+            </header>
+            {children(close)}
+          </div>
+        </dialog>
+      )}
+    </>
+  );
+}
+export function Choice({
+  options,
+  ...field
+}: Field & { options: readonly { value: string; label: string }[] }) {
+  return (
+    <Picker
+      {...field}
+      icon="down"
+      text={options.find((o) => o.value === field.value)?.label ?? field.label}
+    >
+      {(close) => (
+        <div
+          className="choices"
+          onKeyDown={(e) => {
+            if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+            e.preventDefault();
+            const items = Array.from(e.currentTarget.querySelectorAll('button'));
+            items[
+              (items.findIndex((b) => b === document.activeElement) +
+                (e.key === 'ArrowDown' ? 1 : -1) +
+                items.length) %
+                items.length
+            ]?.focus();
+          }}
+        >
+          {options.map(({ value, label }) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={field.value === value}
+              autoFocus={field.value === value}
+              onClick={() => {
+                close();
+                field.onChange(value);
+              }}
+            >
+              {label}
+              {field.value === value && <Icon name="check" />}
+            </button>
+          ))}
+        </div>
+      )}
+    </Picker>
+  );
+}
+export function DatePicker({ today, ...field }: Field & { today: string }) {
+  return (
+    <Picker
+      {...field}
+      text={field.value ? displayDate(field.value) : 'Choose date'}
+      icon="calendar"
+    >
+      {(close) => (
+        <Calendar
+          today={today}
+          selected={field.value}
+          choose={(date) => {
+            close();
+            field.onChange(date);
+          }}
+        />
+      )}
+    </Picker>
+  );
+}
+function Calendar({
+  today,
+  selected,
+  choose,
+}: {
+  today: string;
+  selected: string;
+  choose: (date: string) => void;
+}) {
+  const [anchor, setAnchor] = useState(selected || today);
+  const { first, leading, days } = calendarMonth(anchor);
+  const month = new Date(first).toLocaleDateString('en-GB', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+  return (
+    <>
+      <header className="month">
+        <button
+          type="button"
+          disabled={first === '0001-01-01'}
+          aria-label="Previous month"
+          onClick={() => setAnchor(calendarMonth(first, -1).first)}
+        >
+          ‹
+        </button>
+        <strong aria-live="polite">{month}</strong>
+        <button
+          type="button"
+          disabled={first.slice(0, 7) >= today.slice(0, 7)}
+          aria-label="Next month"
+          onClick={() => setAnchor(calendarMonth(first, 1).first)}
+        >
+          ›
+        </button>
+      </header>
+      <div className="calendar">
+        {['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((day) => (
+          <small key={day}>{day}</small>
+        ))}
+        {days.map((date, i) => (
+          <button
+            key={date}
+            type="button"
+            style={i === 0 ? { gridColumnStart: leading + 1 } : undefined}
+            aria-label={displayDate(date)}
+            aria-current={date === today ? 'date' : undefined}
+            aria-pressed={date === selected}
+            disabled={date > today}
+            onClick={() => choose(date)}
+          >
+            {i + 1}
+          </button>
+        ))}
+      </div>
+      <footer>
+        <button type="button" onClick={() => choose(today)}>
+          Today
+        </button>
+      </footer>
+    </>
+  );
+}
+export function TimePicker(field: Field) {
+  return (
+    <Picker
+      {...field}
+      text={field.value ? displayTime(field.value) : 'Add time'}
+      icon="History"
+    >
+      {(close) => (
+        <Clock
+          value={field.value}
+          save={(v) => {
+            close();
+            field.onChange(v);
+          }}
+        />
+      )}
+    </Picker>
+  );
+}
+function Clock({ value, save }: { value: string; save: (v: string) => void }) {
+  const [time, setTime] = useState(value || new Date().toTimeString().slice(0, 5));
+  const [hour, minute] = time.split(':');
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    ref.current
+      ?.querySelectorAll('[aria-pressed=true]')
+      .forEach((b) => b.scrollIntoView({ block: 'center' }));
+  }, []);
+  return (
+    <>
+      <div className="clock" ref={ref}>
+        {['Hour', 'Minute'].map((label, index) => (
+          <div key={label}>
+            <small>{label}</small>
+            <div>
+              {Array.from({ length: index ? 60 : 24 }, (_, i) => {
+                const part = String(i).padStart(2, '0');
+                return (
+                  <button
+                    type="button"
+                    key={part}
+                    aria-label={label + ' ' + part}
+                    aria-pressed={part === (index ? minute : hour)}
+                    onClick={() =>
+                      setTime(index ? hour + ':' + part : part + ':' + minute)
+                    }
+                  >
+                    {part}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+      <footer>
+        <button type="button" onClick={() => save('')}>
+          Clear
+        </button>
+        <button type="button" onClick={() => save(time)}>
+          Set {time}
+        </button>
+      </footer>
+    </>
+  );
+}

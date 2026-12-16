@@ -12,24 +12,20 @@
   --color-primary: #ce253e;
   --color-overlay: #10122266;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-page: #060607;
-    --color-rail: #101012;
-    --color-paper: #1c1c20;
-    --color-rule: #37373e;
-    --color-link: #66adff;
-    --color-danger: #ff8592;
-    --color-sunrise: #ff9e49;
-    --color-noon: #ffd05a;
-    --color-moon: #b48af8;
-    --color-primary: #ff7282;
-    --color-oncoral: #111113;
-    --color-overlay: #0009;
-  }
-  .journal {
-    color-scheme: dark;
-  }
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-page: #060607;
+  --color-rail: #101012;
+  --color-paper: #1c1c20;
+  --color-rule: #37373e;
+  --color-link: #66adff;
+  --color-danger: #ff8592;
+  --color-sunrise: #ff9e49;
+  --color-noon: #ffd05a;
+  --color-moon: #b48af8;
+  --color-primary: #ff7282;
+  --color-oncoral: #111113;
+  --color-overlay: #0009;
 }
 .journal {
   min-height: 100svh;
@@ -165,7 +161,7 @@
 .segments button {
   padding-inline: 14px;
 }
-.datebar button[aria-label] {
+.datebar button:not(.picker-trigger):not(.picker button) {
   font-size: 25px;
 }
 .segments button[aria-pressed='true'] {
@@ -269,7 +265,7 @@
 .dinner {
   color: var(--color-moon);
 }
-.journal .trend svg {
+.journal .trend > svg {
   width: 100%;
   margin-top: 14px;
   max-height: 340px;
@@ -297,7 +293,10 @@
   padding-block: 26px;
 }
 .journal summary {
-  display: list-item;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  list-style: none;
   padding-block: 10px;
 }
 .trend table {
@@ -325,19 +324,6 @@
 .filters {
   align-items: end;
   gap: 22px;
-}
-.filters input,
-.filters select,
-.trend select {
-  border: 1px solid var(--color-edge);
-  padding: 7px;
-  border-radius: 10px;
-  display: block;
-  min-height: 44px;
-}
-.journal option {
-  background: var(--color-paper);
-  color: var(--color-ink);
 }
 .editor {
   width: min(94%, 460px);
@@ -379,32 +365,15 @@
   padding: 2px 16px;
   border-radius: 16px;
 }
-.editor .paper label {
+.editor .paper > div {
   display: flex;
   align-items: center;
   justify-content: space-between;
   min-height: 54px;
   gap: 6px;
 }
-.editor .paper label + label {
+.editor .paper > div + div {
   border-top: 1px solid var(--color-rule);
-}
-.editor input:not(.number input),
-.editor select {
-  min-width: 0;
-  max-width: 70%;
-  color: var(--color-muted);
-  text-align: right;
-}
-.editor textarea {
-  width: 100%;
-  padding: 12px;
-  background: var(--color-paper);
-  border-radius: 14px;
-  margin-top: 8px;
-}
-.editor details {
-  margin-top: 14px;
 }
 .journal .danger {
   color: var(--color-danger);
@@ -511,9 +480,16 @@
   .editor .paper {
     padding: 0 10px;
   }
-  .filters label,
-  .filters input,
-  .filters select {
+  .filters > div {
     width: 100%;
   }
+}
+.trend summary::-webkit-details-marker {
+  display: none;
+}
+.journal .trend summary svg {
+  width: 17px;
+}
+.trend details[open] summary svg {
+  transform: rotate(180deg);
 }

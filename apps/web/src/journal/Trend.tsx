@@ -1,3 +1,5 @@
+import { Icon } from '../visuals.js';
+import { Choice, slotOptions } from './Pickers.js';
 import React, { useState } from 'react';
 import { dailyTrend, slotLabels, slots, type Slot } from '@sweety/shared';
 import { displayDate } from './client.js';
@@ -29,22 +31,15 @@ export function Trend({
       <header>
         <h2>{monthly ? 'Glucose trends' : 'Last 7 days'}</h2>
         {monthly && (
-          <select
-            aria-label="Trend series"
+          <Choice
+            label="Trend series"
             value={series}
-            onChange={(e) => {
-              const choice = slots.find((s) => s === e.target.value);
-              select(choice ?? 'average');
+            options={[{ value: 'average', label: 'Average' }, ...slotOptions]}
+            onChange={(value) => {
+              select(slots.find((s) => s === value) ?? 'average');
               setProbe(undefined);
             }}
-          >
-            <option value="average">Average</option>
-            {slots.map((s) => (
-              <option key={s} value={s}>
-                {slotLabels[s]}
-              </option>
-            ))}
-          </select>
+          />
         )}
       </header>
       <p>
@@ -111,7 +106,10 @@ export function Trend({
             })}
           </svg>
           <details>
-            <summary>View trend values</summary>
+            <summary>
+              View trend values
+              <Icon name="down" />
+            </summary>
             <table>
               <thead>
                 <tr>

@@ -1,3 +1,5 @@
+import { Appearance } from '../Appearance.js';
+import { Choice, DatePicker, slotOptions } from './Pickers.js';
 import React, { useEffect, useState } from 'react';
 import {
   dailyTrend,
@@ -52,7 +54,10 @@ function Row({ entry, edit }: { entry: Entry; edit: Edit }) {
     </button>
   );
 }
-function History({ version, retry, edit }: PageProps) {
+function History({ version, retry, edit, today }: PageProps & { today: string }) {
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const [slot, setSlot] = useState('');
   const [page, setPage] = useState(1);
   const [filters, setFilters] = useState('');
   const { data, error } = useResource(
@@ -77,29 +82,37 @@ function History({ version, retry, edit }: PageProps) {
           setPage(1);
         }}
         onReset={() => {
+          setFrom('');
+          setTo('');
+          setSlot('');
           setFilters('');
           setPage(1);
         }}
       >
-        <label>
+        <div>
           From
-          <input name="from" type="date" />
-        </label>
-        <label>
+          <DatePicker
+            name="from"
+            label="From"
+            today={today}
+            value={from}
+            onChange={setFrom}
+          />
+        </div>
+        <div>
           To
-          <input name="to" type="date" />
-        </label>
-        <label>
+          <DatePicker name="to" label="To" today={today} value={to} onChange={setTo} />
+        </div>
+        <div>
           Time slot
-          <select name="slot">
-            <option value="">All slots</option>
-            {slots.map((s) => (
-              <option key={s} value={s}>
-                {slotLabels[s]}
-              </option>
-            ))}
-          </select>
-        </label>
+          <Choice
+            name="slot"
+            label="Time slot"
+            value={slot}
+            options={[{ value: '', label: 'All slots' }, ...slotOptions]}
+            onChange={setSlot}
+          />
+        </div>
         <button>Apply</button>
         <button type="reset">Clear</button>
       </form>
@@ -344,6 +357,7 @@ export function Journal({
             </h1>
           </div>
           <div className="tools">
+            <Appearance />
             <button
               className="avatar"
               aria-label="My account"
@@ -369,6 +383,7 @@ export function Journal({
           <section className="paper">
             <h2>{name}</h2>
             <p>Patient ID · {code}</p>
+            <Appearance settings />
             <button onClick={logout} disabled={busy}>
               Sign out
             </button>
@@ -385,12 +400,11 @@ export function Journal({
                 >
                   ‹
                 </button>
-                <input
-                  aria-label="Selected date"
-                  type="date"
-                  max={today}
+                <DatePicker
+                  label="Selected date"
+                  today={today}
                   value={selected}
-                  onChange={(e) => setDate(e.target.value)}
+                  onChange={setDate}
                 />
                 <button
                   aria-label="Next day"
@@ -407,7 +421,7 @@ export function Journal({
             ) : page === 'Summary' ? (
               <Summary summary={data} today={selected === today} edit={edit} />
             ) : page === 'History' ? (
-              <History {...props} />
+              <History {...props} today={data.today} />
             ) : (
               <Reports {...props} date={data.date} />
             )}

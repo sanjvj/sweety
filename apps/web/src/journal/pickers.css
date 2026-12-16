@@ -1,0 +1,200 @@
+.journal .picker-trigger,
+.note-panel > button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+  color: var(--color-ink);
+  border-radius: 12px;
+  min-height: 44px;
+  font-size: 1rem;
+}
+.journal .picker-trigger svg,
+.note-panel svg,
+.choices svg {
+  width: 18px;
+  color: var(--color-muted);
+}
+.filters .picker-trigger,
+.trend .picker-trigger {
+  background: var(--color-page);
+  padding: 0 13px;
+  gap: 16px;
+}
+.filters .picker-trigger {
+  width: 100%;
+  margin-top: 5px;
+}
+.editor .picker-trigger {
+  color: var(--color-link);
+  text-align: right;
+}
+.journal .picker-trigger:hover,
+.journal .picker-trigger[aria-expanded='true'] {
+  color: var(--color-primary);
+}
+.journal button:focus-visible,
+.note-panel textarea:focus-visible {
+  outline: 2px solid var(--color-link);
+  outline-offset: 1px;
+}
+dialog.picker {
+  padding: 0;
+  width: min(94vw, 366px);
+  max-width: none;
+  max-height: 92dvh;
+  overscroll-behavior: contain;
+  background: var(--color-paper);
+  border-radius: 24px;
+}
+.picker::backdrop {
+  background: var(--color-overlay);
+}
+.picker-body {
+  padding: 12px 16px;
+}
+.picker header {
+  gap: 4px;
+}
+.picker header:first-child {
+  padding: 0 6px 8px;
+  border-bottom: 1px solid var(--color-rule);
+}
+.picker h2 {
+  font-size: 18px;
+}
+.journal .picker button {
+  font-size: 16px;
+  padding: 0 6px;
+  border-radius: 12px;
+}
+.choices {
+  padding-top: 8px;
+}
+.choices button,
+.picker footer,
+.note-panel footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+.journal .choices button {
+  min-height: 50px;
+  padding: 0 14px;
+  color: var(--color-ink);
+}
+.journal .choices button[aria-pressed='true'],
+.choices button[aria-pressed='true'] svg {
+  background: var(--color-wash);
+  color: var(--color-primary);
+}
+.journal .month button {
+  width: 44px;
+  font-size: 26px;
+}
+.month {
+  margin: 6px 0;
+}
+.calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  text-align: center;
+  row-gap: 3px;
+}
+.calendar small {
+  padding-bottom: 6px;
+  font-weight: 600;
+}
+.journal .calendar button,
+.journal .clock button {
+  color: var(--color-ink);
+  padding: 0;
+}
+.journal .calendar button[aria-current] {
+  color: var(--color-primary);
+  font-weight: 750;
+}
+.picker button:enabled:hover {
+  background: var(--color-page);
+}
+.journal .calendar button[aria-pressed='true'],
+.journal .clock button[aria-pressed='true'] {
+  background: var(--color-primary);
+  color: var(--color-oncoral);
+}
+.picker footer {
+  margin-top: 10px;
+  border-top: 1px solid var(--color-rule);
+  padding-top: 5px;
+}
+.clock {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  text-align: center;
+  gap: 10px;
+  padding-top: 10px;
+}
+.clock > div > div {
+  max-height: min(220px, 44dvh);
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--color-page);
+  border-radius: 16px;
+  padding: 4px;
+  margin-top: 6px;
+}
+.clock button {
+  display: block;
+  width: 100%;
+}
+.note-panel {
+  background: var(--color-paper);
+  border-radius: 16px;
+  padding: 4px 14px;
+  margin: 14px 0;
+}
+.note-panel > button {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 10px;
+}
+.note-panel svg:first-child {
+  color: var(--color-link);
+}
+.note-panel svg:last-child {
+  margin-left: auto;
+}
+.note-panel button[aria-expanded='true'] svg:last-child {
+  transform: rotate(180deg);
+}
+.note-panel textarea {
+  background: var(--color-page);
+  padding: 12px;
+  width: 100%;
+  border-radius: 12px;
+  min-height: 92px;
+  resize: vertical;
+}
+.note-panel footer {
+  align-items: start;
+  gap: 10px;
+  padding: 4px 0 8px;
+}
+.note-panel small {
+  font-size: 12px;
+}
+@media (max-width: 600px) {
+  dialog.picker {
+    width: 100%;
+    margin: auto auto 0;
+    border-radius: 24px 24px 0 0;
+  }
+  .picker-body {
+    padding: 12px max(10px, 4vw) max(16px, env(safe-area-inset-bottom));
+  }
+  .datebar .picker-trigger {
+    padding-inline: 3px;
+    font-size: 14px;
+  }
+}

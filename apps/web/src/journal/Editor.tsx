@@ -1,5 +1,7 @@
+import { Choice, DatePicker, TimePicker, slotOptions } from './Pickers.js';
+import { Icon } from '../visuals.js';
 import React, { useEffect, useRef, useState } from 'react';
-import { readingSchema, slotLabels, slots, type Entry, type Slot } from '@sweety/shared';
+import { readingSchema, slotLabels, type Entry, type Slot } from '@sweety/shared';
 import { displayDate, journalRequest, problem, saveEntry } from './client.js';
 
 export type Draft = { date: string; slot: Slot; entry?: Entry };
@@ -20,6 +22,11 @@ export function Editor({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const { entry } = draft;
+  const [date, setDate] = useState(draft.date);
+  const [slot, setSlot] = useState<string>(draft.slot);
+  const [time, setTime] = useState(entry?.time ?? '');
+  const [note, setNote] = useState(entry?.note ?? '');
+  const [expanded, expand] = useState(Boolean(entry?.note));
   useEffect(() => {
     const panel = dialog.current;
     panel?.showModal();
@@ -110,42 +117,63 @@ export function Editor({
           mg/dL
         </label>
         <div className="paper">
-          <label>
+          <div>
             Date
-            <input
+            <DatePicker
               name="date"
-              type="date"
-              max={today}
-              defaultValue={draft.date}
-              required
+              label="Date"
+              value={date}
+              today={today}
+              onChange={(v) => {
+                setDate(v);
+                setError('');
+              }}
             />
-          </label>
-          <label>
+          </div>
+          <div>
             Time slot
-            <select name="slot" defaultValue={draft.slot}>
-              {slots.map((s) => (
-                <option key={s} value={s}>
-                  {slotLabels[s]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Time <input name="time" type="time" defaultValue={entry?.time ?? ''} />
-          </label>
+            <Choice
+              name="slot"
+              label="Time slot"
+              options={slotOptions}
+              value={slot}
+              onChange={(v) => {
+                setSlot(v);
+                setError('');
+              }}
+            />
+          </div>
+          <div>
+            Time
+            <TimePicker name="time" label="Time" value={time} onChange={setTime} />
+          </div>
         </div>
-        <details open={Boolean(entry?.note)}>
-          <summary>{entry?.note ? 'Note' : 'Add a note'}</summary>
-          <label>
-            Visible to your authorized doctors
+        <section className="note-panel">
+          <button
+            type="button"
+            aria-controls="note-content"
+            aria-expanded={expanded}
+            onClick={() => expand(!expanded)}
+          >
+            <Icon name="note" />
+            {note ? 'Note' : 'Add a note'}
+            <Icon name="down" />
+          </button>
+          <div hidden={!expanded} id="note-content">
             <textarea
               name="note"
               aria-label="Note"
+              placeholder="Add context for this reading…"
               maxLength={250}
-              defaultValue={entry?.note ?? ''}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
             />
-          </label>
-        </details>
+            <footer>
+              <small>Visible to your authorized doctors</small>
+              <small>{note.length}/250</small>
+            </footer>
+          </div>
+        </section>
         {entry && (
           <button
             className="danger"

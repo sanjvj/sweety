@@ -23,16 +23,15 @@
   --color-edge: #afb1bf;
   --color-highlight: #ff434e;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-canvas: #161619;
-    --color-ink: #fafafa;
-    --color-muted: #bdbdc6;
-    --color-accent: #ff8895;
-    --color-wash: #271d22;
-    --color-edge: #656570;
-    --color-highlight: #ff6979;
-  }
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-canvas: #161619;
+  --color-ink: #fafafa;
+  --color-muted: #bdbdc6;
+  --color-accent: #ff8895;
+  --color-wash: #271d22;
+  --color-edge: #656570;
+  --color-highlight: #ff6979;
 }
 body {
   @apply bg-canvas text-ink antialiased;
@@ -330,4 +329,56 @@ dialog::backdrop {
 }
 .explore h2 {
   letter-spacing: -0.022em;
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+button.theme-toggle,
+.journal button.theme-toggle {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  border: 1px solid var(--color-rule);
+}
+.auth .theme-toggle {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 2;
+}
+.theme-toggle svg,
+.journal .theme-toggle svg {
+  width: 21px;
+}
+.theme-toggle:hover,
+.journal button.theme-toggle:hover {
+  background: var(--color-wash);
+  color: var(--color-primary);
+}
+.appearance {
+  margin: 24px 0;
+}
+.appearance h2 {
+  margin-bottom: 12px;
+}
+@media (max-width: 420px) {
+  .tools {
+    gap: 5px;
+  }
+  .journal .titlebar h1 {
+    font-size: clamp(25px, 7vw, 32px);
+  }
+  .journal .avatar {
+    width: 44px;
+    height: 44px;
+  }
+  .auth .theme-toggle {
+    top: 8px;
+    right: 8px;
+  }
 }

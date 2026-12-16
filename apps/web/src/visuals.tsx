@@ -1,6 +1,10 @@
 import React from 'react';
 
 const paths = {
+  calendar: 'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2',
+  down: 'M6 9l6 6 6-6',
+  check: 'M4 12l5 5L20 6',
+  note: 'M4 4h16v12l-5 5H4zM15 21v-5h5M8 9h8M8 13h4',
   fasting: 'M2 18h20M5 21h14M6 15a6 6 0 0 1 12 0M12 3v3M3 7l2 2M21 7l-2 2M1 14h2M21 14h2',
   breakfast:
     'M2 9h15v4a7 7 0 0 1-7 7H9a7 7 0 0 1-7-7ZM17 10h2a3 3 0 0 1 0 6h-2M6 6Q4 4 6 2M10 6Q8 4 10 2M14 6Q12 4 14 2',
