@@ -23,6 +23,8 @@ This is an educational demonstration for synthetic information. Do not promise c
 
 ## 2. Delivery and evidence
 
+**Journal milestone.** Patients can now manage readings with optional notes and time, view a seven-day trend, filter paginated history and switch among all three reports. See [verification](TESTING.md) and [running screens](../README.md). Doctor sharing, seed data and hosted delivery remain open. The table preserves the original estimate and starting point.
+
 Priority describes the agreement. Status describes the repository at [87ef5a3](https://github.com/sanjvj/sweety/tree/87ef5a3). A mockup, database migration or proposed API alone does not complete a feature.
 
 | Priority | Scope | Evidence at baseline |

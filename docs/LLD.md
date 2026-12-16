@@ -114,16 +114,19 @@ Validate params, queries, JSON and externally returned data with Zod. Use strict
 
 ### Journal contracts
 
-| Proposed route | Request and result |
+The [journal router](../apps/api/src/journal.ts) and [shared contracts](../packages/shared/src/journal.ts) implement the routes below. This section supersedes the opening baseline for journal endpoints. The client refreshes data after a confirmed write so a rejected duplicate never appears in a report.
+
+| Implemented route | Request and result |
 |---|---|
 | POST /readings | Full reading input. Server supplies patient ID. Return 201 and persisted reading with ID. |
-| GET /readings | page=1 and limit=20 by default. Proposed maximum 100. Optional inclusive from, to and slot. Return items, page, limit and total. |
+| GET /readings | page=1 and limit=20 by default. Maximum 100. Optional inclusive from, to and slot. Return items, page, limit and total. |
+| GET /readings/summary | Optional date defaults to patient-local today. Returns date, today, seven days of entries ending on the selected date and completed-day streak. |
 | GET /readings/:id | UUID lookup scoped to owner. Return complete entry for inspection or edit. |
 | PATCH /readings/:id | Nonempty changed fields. Merge with owned row and validate the final shape. Use explicit null to clear optional fields at the patch boundary. Return 200 updated entry. |
 | DELETE /readings/:id | Delete only the owned entry after client confirmation. Return 204. A repeat returns 404. |
 | GET /reports | Required date and period of daily, mtd or previous. Subject is the authenticated patient. |
 
-Example create body for the planned endpoint:
+Example request body for creating a reading
 
 ```json
 {

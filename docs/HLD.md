@@ -15,14 +15,14 @@ The assignment fixes React, Express, Node.js and PostgreSQL. The team chose one 
 ```mermaid
 flowchart LR
   Browser[Browser] -->|localhost 5173| Web[Vite and React]
-  Web -->|Local auth proxy| API[Express port 3000]
+  Web -->|Auth and journal proxy| API[Express port 3000]
   API -->|Prisma| DB[(PostgreSQL 16 in Compose)]
   Shared[Shared TypeScript and Zod] --> Web
   Shared --> API
   Shared --> Parser[Reminder payload parser]
 ```
 
-The browser renders account forms and a signed-in account placeholder. Vite proxies only `/auth` to port 3000. `GET /health` is a direct API liveness check and says nothing about database readiness. PostgreSQL listens on host loopback port 55432 and persists in a named volume. Compose currently starts PostgreSQL only. The worker package validates a payload and exits. No queue consumer or scheduler is running.
+React renders account forms and the patient journal. Vite proxies `/auth`, `/readings` and `/reports` to port 3000. Express resolves the patient from the session and queries PostgreSQL directly. Reports are computed on request. There is no live cache yet. `GET /health` is a direct API liveness check and says nothing about database readiness. PostgreSQL listens on host loopback port 55432 and persists in a named volume. Compose currently starts PostgreSQL only. The worker package validates a payload and exits. No queue consumer or scheduler is running.
 
 ### Workspace ownership
 

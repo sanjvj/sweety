@@ -2,7 +2,11 @@
 
 Sweety is a blood glucose journal for four daily slots. The V1 product lets patients maintain their history and choose which doctors can review it. This educational project is for synthetic information only. It does not provide medical advice or emergency monitoring.
 
-**Current implementation · 17 Dec 2026.** Registration, login, session restoration and logout work against local PostgreSQL. After sign-in the patient sees their ID. The journal, reports, consent screens, demo accounts, notifications and cloud releases remain planned. The approved designs below are mockups. See [delivery status](docs/PRD.md#2-delivery-and-evidence) before demonstrating a feature.
+**Current implementation · 17 Dec 2026.** Registration, login, session restoration and logout work against local PostgreSQL. Patients can add, edit and delete their readings, filter paginated history and review daily, month-to-date and previous-month reports. Doctor access, demo accounts, notifications and cloud releases remain planned.
+
+**Running application** · [Desktop summary](docs/screenshots/Desktop.png) · [Mobile summary](docs/screenshots/Mobile.png) · [Add reading](docs/screenshots/Add.png) · [Monthly trend](docs/screenshots/Reports.png)
+
+These screenshots use fictional data from a temporary database. The approved designs below are mockups. See [delivery status](docs/PRD.md#2-delivery-and-evidence) before demonstrating a feature.
 
 ## Start here
 
@@ -15,7 +19,7 @@ Sweety is a blood glucose journal for four daily slots. The V1 product lets pati
 | Why was this chosen? | [Decisions](docs/DECISIONS.md) | Tradeoffs, superseded ideas and unresolved questions |
 | How do I prove it works? | [Testing](docs/TESTING.md) | Automated evidence, manual checks and release gates |
 
-**First walkthrough.** Start the application below. Register with a fictional identity. Verify the ID survives refresh and sign out. Trace the request from [React](apps/web/src/main.tsx) through the [Vite proxy](apps/web/vite.config.mjs), [Express](apps/api/src/auth.ts), [validation](packages/shared/src/auth.ts) and [database](packages/database/prisma/schema.prisma). Read the [HTTP test](apps/api/tests/auth.test.ts) before changing the contract.
+**First walkthrough.** Start the application below. Register with a fictional identity. Choose a slot in Summary and save a reading. Open the row in History to edit it. Select Reports and compare the daily count and average with your entries. Choose Me to see your patient ID and sign out. Trace the request from [React](apps/web/src/main.tsx) through the [Vite proxy](apps/web/vite.config.mjs), [Express](apps/api/src/auth.ts), [validation](packages/shared/src/auth.ts) and [database](packages/database/prisma/schema.prisma). Read the [HTTP test](apps/api/tests/auth.test.ts) before changing the contract.
 
 ## Local setup
 
