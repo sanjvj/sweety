@@ -109,3 +109,7 @@ Run the database-backed auth test for unknown email responses, resend cooldown, 
 After building shared packages, run `pnpm exec vitest run apps/web/tests` for the frontend suite. The standard root test command includes it. Reading tests use the actual form, custom pickers and validators. HTTP responses are isolated for repeatable conflict and outage tests. Cover blank and malformed input, both inclusive limits, tomorrow, custom slot selection, notes, save progress, duplicate and daily limits, edit retries and delete confirmation.
 
 For the browser check, navigate directly to a missing nested URL. Confirm HTTP 404 and the home link in light and dark themes. Delay the first session lookup, return a non-JSON gateway failure and retry with a successful response. The opening state, retry page and sign-in screen should appear in sequence. Repeat against the built preview.
+
+### Container smoke test
+
+The Compose CI job starts a fresh stack with the reviewer script. It runs `node scripts/stack-smoke.mjs` through Nginx, verifies a JavaScript asset and the missing-page status, registers a disposable account, checks session restoration and reads a daily report after create, edit and delete. It verifies logout, runs the seed explicitly and signs into the patient demo. Run this test only on disposable data because registration leaves a test account. CI removes the job’s isolated volumes at the end.

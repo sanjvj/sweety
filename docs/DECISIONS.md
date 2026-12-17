@@ -76,3 +76,7 @@ Use a private local mailbox for offline development and an optional [Resend HTTP
 ### 2026-12-17 · Reading form interaction tests
 
 Use React Testing Library and its DOM peer with jsdom under Vitest. These are development dependencies only. Static markup tests cannot submit forms, move focus or verify recovery after failed requests. A simulated DOM lets CI exercise those interactions without downloading a browser. jsdom lacks native dialog behavior, so the tests supply only open and close methods. Verify actual focus trapping and layout in Chrome.
+
+### 2026-12-17 · Docker review environment
+
+Use one multi-stage Dockerfile with a shared Node build for the API, migrations and worker. This preserves pnpm workspace links and the Prisma native engine at the cost of extra build tools in the local backend image. Nginx serves only the compiled frontend and proxies API calls. Running Vite in the container would couple reviewers to a development server. Startup migrates automatically, while demo provisioning remains explicit. Local host development still works with only the two infrastructure services.

@@ -21,7 +21,25 @@ These screenshots use fictional data from a temporary database. The approved des
 
 **First walkthrough.** Start the application below. Register with a fictional identity. Choose a slot in Summary and save a reading. Open the row in History to edit it. Select Reports and compare the daily count and average with your entries. Choose Me to see your patient ID and sign out. Trace the request from [React](apps/web/src/main.tsx) through the [Vite proxy](apps/web/vite.config.mjs), [Express](apps/api/src/auth.ts), [validation](packages/shared/src/auth.ts) and [database](packages/database/prisma/schema.prisma). Read the [HTTP test](apps/api/tests/auth.test.ts) before changing the contract.
 
-## Local setup
+## Run the entire app with Docker
+
+From the repository root, use Docker Engine with Compose v2, Bash and OpenSSL. You do not need a local Node.js installation. Start the stack with one command.
+
+```sh
+./scripts/start.sh
+```
+
+Open [Sweety on localhost](http://localhost:8080). Register a fictional account or explicitly provision the patient and doctor demos with `docker compose exec api node apps/api/dist/seed.js`. Reload the sign-in page after seeding. A second seed restores the demo relationships and renews temporary access.
+
+The script creates a private `.env` with a random database password only when the file is absent. If you copied the example yourself, replace both password placeholders first. Keep the password alphanumeric. The first start builds the images, checks PostgreSQL and Redis, runs Prisma migrations and waits for the API, worker and Nginx. The migration container exits successfully. Five services remain running.
+
+- Use `WEB_PORT=8081 ./scripts/start.sh` if 8080 is occupied. Open localhost on that port.
+- Run `docker compose ps -a` and `docker compose logs --tail=60 migrate api worker web` to diagnose startup. If Docker reports permission denied, use an account authorized for that engine.
+- Stop with `docker compose down`. PostgreSQL survives in a named volume. Keep the same password when restarting. Changing the file alone cannot rotate an initialized database password.
+- Use `docker compose port postgres 5432` or `docker compose port redis 6379` to see the temporary loopback ports chosen by the script. Direct Compose commands use POSTGRES_HOST_PORT and REDIS_HOST_PORT instead, defaulting to 55432 and 56379. Stop the full stack before switching to host development with the same Compose project.
+- The stack uses local demo mode. The API mailbox is inside the container at `/home/node/.sweety/mail/`. Use `docker compose exec api sh` to access it privately. Avoid sharing reset links in logs or screenshots. Live email settings are intentionally excluded from Compose.
+
+## Local setup for development
 
 Use Node 22.13+ on the 22.x line, pnpm 9.15.9, Docker Engine with Compose v2 and Bash. No cloud account is required. Run from this repository root. Check that `pnpm -w exec pwd` prints this project's directory, especially when working inside another workspace.
 
@@ -48,7 +66,7 @@ pnpm dev
 
 Use an account authorized to run Docker. The web app is at [localhost:5173](http://localhost:5173/). The [liveness endpoint](http://localhost:3000/health) returns JSON. [Session lookup via Vite](http://localhost:5173/auth/me) returns JSON null while signed out. HTML at that URL indicates a proxy problem. Check that the API is running on port 3000 and restart Vite. Changing PORT alone does not change the proxy.
 
-To run processes separately, load the environment in each terminal, run `pnpm build:shared` once, then `pnpm --filter @sweety/api dev` and `pnpm --filter @sweety/web dev` in separate terminals. Restart after changes to API TypeScript or shared packages. Stop with Ctrl+C. `docker compose down` retains the database volume. Compose starts PostgreSQL and Redis. Changing the password variable later will not rotate an initialized database password.
+To run processes separately, load the environment in each terminal, run `pnpm build:shared` once, then `pnpm --filter @sweety/api dev` and `pnpm --filter @sweety/web dev` in separate terminals. Restart after changes to API TypeScript or shared packages. Stop with Ctrl+C. `docker compose down` retains the database volume. The development command starts only PostgreSQL and Redis. Changing the password variable later will not rotate an initialized database password.
 
 ## Try the demo
 

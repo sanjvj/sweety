@@ -1,12 +1,16 @@
 import { createHash } from 'node:crypto';
 import { Redis } from 'ioredis';
-import { portSchema, reportResult, type Period, type Report } from '@sweety/shared';
+import {
+  redisConnectionSchema,
+  reportResult,
+  type Period,
+  type Report,
+} from '@sweety/shared';
 
 // https://github.com/redis/ioredis#auto-reconnect
 export function connectReportCache() {
   const redis = new Redis({
-    host: '127.0.0.1',
-    port: portSchema.parse(process.env.REDIS_PORT ?? 56379),
+    ...redisConnectionSchema.parse(process.env),
     enableOfflineQueue: false,
     maxRetriesPerRequest: 0,
     connectTimeout: 500,

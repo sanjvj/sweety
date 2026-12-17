@@ -1,13 +1,11 @@
 import { Queue, Worker } from 'bullmq';
 import { PrismaClient } from '@sweety/database';
-import { portSchema } from '@sweety/shared';
+import { writeFile } from 'node:fs/promises';
+import { redisConnectionSchema } from '@sweety/shared';
 import { scan, deliver } from './reminders.js';
 
 // https://docs.bullmq.io/guide/connections
-const connection = {
-  host: '127.0.0.1',
-  port: portSchema.parse(process.env.REDIS_PORT ?? 56379),
-};
+const connection = redisConnectionSchema.parse(process.env);
 const db = new PrismaClient();
 const queue = new Queue('sweety-reminders', {
   connection: { ...connection, maxRetriesPerRequest: 1 },
@@ -41,6 +39,10 @@ async function tick() {
         },
       );
     });
+    if (process.env.WORKER_HEALTHCHECK === '1') {
+      await queue.getWaitingCount();
+      await writeFile('/tmp/sweety-worker-ready', 'ready');
+    }
   } catch {
     console.error('Reminder scan failed. Retrying next minute.');
   }
