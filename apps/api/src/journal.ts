@@ -160,7 +160,10 @@ async function mutate(
   );
   if (conflict) throw new Problem(409, conflict);
   const row = id
-    ? await tx.reading.update({ where: { id, patientId }, data })
+    ? await tx.reading.update({
+        where: { id, patientId },
+        data: { ...data, fixture: false },
+      })
     : await tx.reading.create({ data: { patientId, ...data } });
   return serialize(row);
 }

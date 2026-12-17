@@ -3,6 +3,7 @@
   "private": true,
   "packageManager": "pnpm@9.15.9",
   "scripts": {
+    "db:seed": "pnpm build:shared && pnpm --filter @sweety/api build && node --env-file-if-exists=.env apps/api/dist/seed.js",
     "dev": "pnpm run build:shared && pnpm --parallel --filter @sweety/web --filter @sweety/api dev",
     "build:shared": "pnpm --filter @sweety/shared --filter @sweety/database build",
     "lint": "eslint apps packages --max-warnings=0 && prettier --check apps packages",
