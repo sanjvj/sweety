@@ -1,6 +1,6 @@
 # Sweety · Product requirements for V1
 
-**Baseline 17 Dec 2026 · Assignment due Saturday 19 Dec 2026 · Exact submission hour unconfirmed.** The brief estimates 10–15 hours across three days. The expanded scope exceeds that estimate. Protect a runnable submission at each milestone and describe unfinished items honestly.
+**Version 1.0** · Patient journal, reporting and consent-based doctor access.
 
 [Start here](../README.md) · [System architecture](HLD.md) · [Contracts](LLD.md) · [Design rules](DESIGN.md) · [Tests](TESTING.md) · [Decision history](DECISIONS.md)
 
@@ -33,14 +33,14 @@ The following table links the assignment to working features and review evidence
 | Pagination and chart bonuses | Page numbers, direct jumps, filters and slot-level monthly trends. | [Pagination](screenshots/Pagination.png) and [reports](screenshots/Reports.png) |
 | Docker and React test bonuses | Compose starts the app and its dependencies. React Testing Library covers the editor. | [Setup](../README.md#run-the-entire-app-with-docker) and [web tests](../apps/web/tests) |
 | Redis and BullMQ bonuses | Versioned reports invalidate on writes. The worker checks incomplete days for patients who enable reminders. | [Cache tests](../apps/api/tests/report-cache.test.ts) and [reminders](screenshots/Reminders.png) |
-| Doctor bonus | Patients approve or revoke access. Doctors can review authorized reports. | [Care](screenshots/Care.png) and [local walkthrough](../README.md#try-the-demo) |
+| Doctor bonus | Patients approve or revoke access. Doctors can review authorized reports. | [Care](screenshots/Care.png) and [demo walkthrough](../README.md#try-the-demo) |
 | Delivery | Public repository, environment template, seed command, screenshots, notes and separate deployment targets. | [Reviewer guide](../README.md), [verification](TESTING.md) and [hosting](DEPLOYMENT.md) |
 
 ## 3. Functional requirements and acceptance
 
 ### AUTH-01 · Identity and access
 
-Public signup creates a patient only. Require full name, email, password and confirmation. Detect a local timezone, allow later correction and generate a unique non-sequential patient ID. No doctor, phone number, birth date or medical details are needed to start. Show password visibility controls and explain rejected fields without losing unrelated input.
+Public signup creates a patient only. Require full name, email, password and confirmation. Capture the browser timezone and generate a unique non-sequential patient ID. No doctor, phone number, birth date or medical details are needed to start. Show password visibility controls and explain rejected fields without losing unrelated input.
 
 A successful signup signs the patient in. Existing users sign in through the same screen. Route by server-confirmed profile. Restore a valid session on refresh. Signing out removes private screens and cached account data. An expired session returns the user to sign-in. A failed connection offers retry without presenting an empty journal.
 
@@ -48,7 +48,7 @@ Provision regular doctors privately with a Doctor profile and no initial grants.
 
 ### ONB-01 · First visit
 
-Offer three short, skippable steps once per patient account. Welcome the patient, illustrate the four daily slots, then explain sharing with a copyable patient ID. Copying an ID grants no access. Completion or skipping persists across devices. Returning patients go straight to Summary. Care Team always provides the same ID.
+After registration, offer three skippable steps covering the journal, reports and sharing. The last step shows a copyable ID. The tour is triggered by signup. Returning patients go to Summary and can replay the tour from Me. Copying an ID grants no access.
 
 ### LOG-01 · Record, inspect, correct and delete
 
@@ -139,7 +139,7 @@ Keep this guide separate from patient-specific values and show the note alongsid
 
 ### PREF-01 · Preferences and notifications
 
-Profile shows initials, name, email and patient ID where applicable. Offer light, dark and system appearance, timezone editing, sign-out and planned password change. Use 16 Dec 2026 and localized times. Password recovery by email is deferred to V2. In V1, Forgot password shows an inline notice and leaves the sign-in fields intact.
+Me shows the patient’s name and copyable ID, appearance settings, reminders and sign-out. The signup timezone determines calendar boundaries. Profile email display, timezone changes and email recovery are V2 work. Forgot password shows an availability notice without clearing the form.
 
 A patient can enable one daily reminder and choose its local time, initially 8 PM. Recheck whether fewer than four slots exist before creating the reminder. Offer the missing-entry path. Retries never duplicate a day's reminder. Delivery is best effort. The assignment also requires a privacy-safe background log and a reviewer demonstration.
 

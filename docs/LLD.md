@@ -2,7 +2,7 @@
 
 [Requirements](PRD.md) · [Service boundaries](HLD.md) · [Interface states](DESIGN.md) · [Verification](TESTING.md)
 
-This is the contract reference for implementers. **Current** means verified in the repository at 87ef5a3. **Proposed** specifies a design for a future PR. Proposed paths, error codes, indexes and tables are internal design choices and do not advertise deployed endpoints. Update this document and tests when a contract changes.
+This guide covers the V1 API. Consult the shared schemas and Prisma migrations for the exact wire and persistence contracts. Future work is marked V2.
 
 ## Current persistence model
 
@@ -79,6 +79,8 @@ Current implementation lives in [auth.ts](../apps/api/src/auth.ts), [input schem
 | POST /auth/register | JSON name, email, password, confirmPassword, timezone | 200 viewer and new session | 400 first validation issue, 409 uniqueness conflict |
 | POST /auth/login | JSON email and password | 200 viewer and new session | 400 malformed fields, 401 incorrect credentials |
 | GET /auth/me | Session cookie if present | 200 viewer or JSON null for absent or expired session | Failure to reach API must offer retry |
+| GET /auth/demo | None | 200 boolean indicating availability | Disabled outside configured environments |
+| POST /auth/demo | Demo role | 200 viewer and session | 400 invalid role, 503 missing samples |
 | POST /auth/logout | JSON empty object from the client | 200 null, clears cookie and removes matching digest | Idempotent when session is already absent |
 
 Auth requests accept JSON POSTs with an 8 KB body limit. Unsupported media gets 415. Current error responses generally use `{"message":"…"}`. The generic middleware distinguishes syntax errors from other failures. Normalize body size and media errors in a future API PR.
@@ -106,15 +108,15 @@ sequenceDiagram
   API-->>Browser: Clear cookie
 ```
 
-Before public launch, define deployment-specific origin policy, request throttling, session cleanup, security headers, sensitive-log filtering and account recovery. Never store secrets or session cookies in the repository, URLs or client storage.
+The API checks browser origins and request budgets. Unexpected failures log the method, an allowlisted API area, error category and an application frame when available. Raw messages, request bodies, query strings, cookies and patient identifiers are excluded. See [security controls](SECURITY.md).
 
-## Proposed HTTP and validation conventions
+## HTTP and validation conventions
 
 Validate params, queries, JSON and externally returned data with Zod. Use strict input objects. Reject unknown fields, including client-selected ownership and role. Resolve the session before accessing patient records. Require explicitly authorized scope for every object. Return 401 for a missing session, 403 for an unavailable role operation and a consistent 404 for inaccessible individual records. Return 400 for invalid input, 409 for conflicts and a retryable 503 for unavailable dependencies. Extend existing errors compatibly with stable `code` and optional `field` while retaining `message`.
 
 ### Journal contracts
 
-The [journal router](../apps/api/src/journal.ts) and [shared contracts](../packages/shared/src/journal.ts) implement the routes below. This section supersedes the opening baseline for journal endpoints. The client refreshes data after a confirmed write so a rejected duplicate never appears in a report.
+The [journal router](../apps/api/src/journal.ts) and [shared contracts](../packages/shared/src/journal.ts) implement the routes below. The client refreshes data after a confirmed write so a rejected duplicate never appears in a report.
 
 | Implemented route | Request and result |
 |---|---|
@@ -165,7 +167,7 @@ All domain math belongs in `packages/shared`. Database adapters select scoped da
 
 For 15 Jan 2026, previous covers 1–31 Dec 2025. For 31 Mar 2024, the month-to-date comparison ends on 29 Feb. Never subtract a fixed 30 days. Invalid dates and future anchors are errors. A current month-to-date report includes partial readings today even though the consistency denominator excludes the unfinished day.
 
-Proposed daily response for one recorded value:
+Selected fields from a daily response with one reading
 
 ```json
 {
@@ -181,11 +183,11 @@ Proposed daily response for one recorded value:
 ```
 
 - Response end is inclusive. Format average with one fractional digit, including 126.0. Divide the raw sum by count and round once. Do not average rounded daily averages. For zero rows return count 0, null statistics and an empty list.
-- Group chart series by date. For a day with 98, 142 and 126, the daily point is 122.0 while the latest lunch entry is 126. Missing days and slot observations remain null. Never interpolate absent values as measured data.
-- Calculate each slot mean from that slot's observations only. Comparison is 100 × (current − previous) / previous using unrounded means. Hide it when either mean is unavailable or the denominator is zero.
+- Plot individual readings in slot order. Break the trend at missing slots and day boundaries. The average belongs in the statistics panel.
+- Calculate each slot mean from that slot’s observations. Compare the report average to the preceding range when both have data.
 - **Tracking start** is the earlier of registration-local date and earliest recorded date. Intersect that start with the report dates and yesterday. This counts gaps after a backfill and can change historical consistency when the earliest entry is deleted. The API computes the denominator, prior mean and percentage change in the same snapshot as the entries. The insights object is included in the v2 report cache. Return unavailable when there are no eligible dates. Otherwise divide eligible entries by four times eligible dates and display a percentage with counts.
 - To compute a streak, start today when complete, otherwise yesterday. Count backwards while every day has all four slots. Stop at the first missing or incomplete day. A seven-day chart is not a seven-day limit on streak calculation.
-- **Proposed latest rule** uses last occupied slot in daily order when times are incomplete. If every entry has a measurement time, use latest time with slot order as tie-breaker. Never present entry creation time as measured time.
+- **Latest reading** uses last occupied slot in daily order when times are incomplete. If every entry has a measurement time, use latest time with slot order as tie-breaker. Never present entry creation time as measured time.
 
 ## Access lifecycle
 
@@ -250,7 +252,7 @@ sequenceDiagram
 
 Use the existing strict reminder schema with patientId and date. The catch-up policy sends once after the due time during the same local date, skips stale past dates and deduplicates repeated local hours. Retry transient failures with a bound. Log only outcome and anonymous job metadata. Use distinct queue and cache key spaces, bounded cache expiry and queue-safe memory settings. Test command use before scheduling a hosted worker.
 
-The proposed preferences interface includes GET and PATCH /preferences. Scope all reads and updates to the session recipient. A review request and Mark reviewed require the current primary relationship. Marking a notification read never approves a request or acknowledges a medical review.
+GET and POST /care/reminder read and update the current patient’s reminder settings. Reading a notification never approves a care request.
 
 ### Primary doctor review
 
@@ -260,7 +262,9 @@ The transaction locks the patient row shared by reading writes and grant changes
 
 Care lists outstanding requests first. Their seven-day trend ends today in the patient’s time zone. A changed report revision flags journal changes after acknowledgment, including edits and deletions. This is a journal-level acknowledgment, with no assertion that individual entries were examined.
 
-### Account recovery
+### Account recovery · V2
+
+The V1 sign-in screen displays a notice. The following backend flow is retained for later activation.
 
 POST /auth/forgot accepts a normalized email. For a valid address the response is JSON null, regardless of account eligibility. A conditional update replaces a non-demo account’s reset digest at most once per minute. The API generates 32 random bytes and stores a SHA-256 digest and expiration. Delivery runs after the response. Failures clear only the matching digest. The trusted website origin comes from server configuration. The browser reads the URL fragment into memory and removes it from history. Reloading requires reopening the message.
 

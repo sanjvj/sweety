@@ -2,7 +2,7 @@
 - PostgreSQL satisfies the explicit database requirement and supports atomic uniqueness. MongoDB would duplicate persistence.
 - A modular API and separate worker keep deployment smaller than microservices. Shared TypeScript rules avoid divergent UI and API calculations.
 - Patient-local calendar dates preserve historical entries across timezone conversions. UTC instants suit access expiry.
-- Firebase Hosting serves static previews. Render, Neon and Upstash are candidates pending free-tier validation. A bounded hosted worker trades punctuality for cost compared with dedicated hosting.
+- The original hosting proposal was superseded by the same-origin Render deployment with Neon PostgreSQL.
 
 ## 2026-12-16 · Workspace foundation
 Use pnpm workspaces and TypeScript project-local builds instead of a separate build orchestrator. React with Vite and Express keep the UI and HTTP process independently deployable. Zod shares validation across processes, while a separate labels export keeps static views small. Vitest covers rules without a browser. ESLint with typescript-eslint and Prettier enforce consistent code in CI instead of relying on editor settings. Node, Express and React declarations support strict type checks.
@@ -31,25 +31,25 @@ Read [requirements](PRD.md) for outcomes and [design](DESIGN.md) for interface r
 | D08 | Accepted · general references with visible disclaimer | No universal personalized thresholds, fabricated tolerance or clinical labels. Meal slot alone cannot establish a two-hour interval. Defer personalized plans and escalation. |
 | D09 | Accepted · average and slot views, completeness heatmap and neutral comparisons | A single average can conceal differences between slots. More controls require accessible labels, equivalent tabular data and clear missing observations. |
 | D10 | Accepted · customizable daily reminder, in-app inbox and initials | One local time keeps the scheduler manageable. Avoid phone verification, photo storage and email delivery as prerequisites. Individual slot reminders and external channels are later options. |
-| D11 | Accepted · PDF via print as a stretch item | Browser printing avoids permanent export files and another service. Page layout varies by browser and needs manual testing. CSV remains future scope. |
+| D11 | Accepted · PDF via browser printing | Browser printing avoids permanent export files and another service. Page layout varies by browser and needs manual testing. CSV remains future scope. |
 | D12 | Accepted · isolated reviewer experiences | Demo shortcuts must not mutate ordinary accounts. Explicit Settings actions load and clear fixtures. Operational isolation and reset behavior need proof before release. |
 | D13 | Accepted · Concept 02 for product, Concept 03 for authentication | The first teal direction and grouped auth fields were rejected. Use coral drop, iPhone-style hierarchy, persistent labels and actual browser comparisons. Desktop auth retains a serif display accent. |
-| D14 | Selected, pending integration · Firebase Hosting and ₹0 ceiling | The static frontend can use preview channels. The API, database, Redis and worker need separate validation. Paid cloud plans and a permanently billed worker are outside scope. |
+| D14 | Accepted · Render and Neon | One origin simplifies cookie authentication. Hosting web, API, Redis and worker together limits independent scaling. |
 
-## Proposed defaults requiring review before the relevant feature
+## Product defaults and tradeoffs
 
 | Question | Working recommendation | Consequence to review |
 |---|---|---|
 | When does consistency tracking start after backfill? | Earlier of registration and earliest recorded day | A single old entry can introduce many missing days. Decide whether to count only explicit pre-registration days instead. |
 | Which measurement is latest when some times are absent? | Use slot order for that date | Keeps a deterministic display without inventing measurement times. |
 | A fifth entry is also a duplicate. Which error wins? | Full-day message for a new fifth entry | An edit of the same row remains valid. A partially filled day shows the slot conflict. |
-| How should a hosted browser reach the API? | Prove compatible same-site routing or another reviewed session design in both environments | The local proxy alone cannot establish preview or live behavior. |
+| How should a hosted browser reach the API? | Same-origin Express routes | One release deploys both frontend and API. |
 | What happens if a reminder runs late? | Catch up once on the same patient-local date | Avoid stale reminders. Document best-effort delivery and prove deduplication. |
-| How should interactive demo resets work? | Separate reviewer data from ordinary data and other reviewers | Confirm ownership, retention and reset boundaries before adding a seed path. |
+| How should interactive demo resets work? | Shared fictional accounts, restored daily on hosted builds | Visitors can see one another’s demo edits. Registered records are outside the reset scope. |
 
 ## Tool choices
 
-Installed tooling is recorded in the workspace manifests and [lockfile](../pnpm-lock.yaml). Planned libraries such as TanStack Query, React Hook Form, React Router, Recharts, Redis/BullMQ, React Testing Library, Playwright and logging or HTTP middleware are not implied by mockups. Revisit the need for each before adding it. The existing HTTP tests use fetch. A second HTTP testing library should have a clear benefit. Keep proposed third-party services subject to setup approval.
+The workspace manifests and [lockfile](../pnpm-lock.yaml) describe installed dependencies. Charts use SVG. Browser automation runs locally using existing tools.
 
 ## 2026-12-17 · Brand artwork
 Use responsive SVG outlines traced from the approved desktop and mobile sign-in images. Native text rendering changed the letter shapes across devices. The favicon reuses the compact silhouette. Potrace and pngjs were temporary tracing tools outside the workspace. Only the vector assets ship, with no additional application dependencies.

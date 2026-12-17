@@ -8,7 +8,7 @@ Sweety serves a patient entering up to four glucose measurements a day and a doc
 
 The assignment fixes React, Express, Node.js and PostgreSQL. The team chose one pnpm workspace, a modular HTTP service and a separately runnable worker. A single database transaction can enforce ownership, uniqueness and report freshness. Splitting each feature into a service would add deployments and cross-service consistency work without an independent scaling requirement. Queue processing has a different lifetime, so it runs separately.
 
-**Reading the diagrams.** The first diagram describes the local implementation at the documentation baseline. The others describe the intended V1 design. Dotted arrows mark optional or proposed integrations. See [delivery evidence](PRD.md#2-delivery-and-evidence) before inferring availability.
+The first diagram shows development with Vite. The hosted build serves React and the API from one Express origin. The deployment table distinguishes the environments.
 
 ## 2. Running system
 
@@ -38,7 +38,7 @@ React renders account forms and the patient journal. Vite proxies `/care`, `/aut
 | [apps/worker](../apps/worker) | Scheduled scans, bounded jobs, retries and notification persistence | No clinical monitoring. Do not log patient details. |
 | [.github/workflows](../.github/workflows) | Reproducible verification and future trusted deployments | No deployment credentials in untrusted pull requests |
 
-## 3. V1 target and trust boundaries
+## 3. V1 services and trust boundaries
 
 ```mermaid
 flowchart TB
@@ -137,21 +137,16 @@ flowchart LR
 
 | Environment | Data and execution | State |
 |---|---|---|
-| Local | Node processes, Vite proxy, PostgreSQL 16 Compose volume. Target adds API, web, Redis and worker services for one-command setup. | Partial |
+| Local | Compose runs PostgreSQL, Redis, API, web and worker. Developers can run Node processes separately. | Implemented |
 | CI | Ubuntu runner, Node 22, pnpm lockfile, fresh PostgreSQL password and Compose database. Generate and deploy migrations, lint, typecheck, Vitest including integration, build. | Implemented in [ci.yml](../.github/workflows/ci.yml) |
-| Development | Shared Render dev service with a separate Neon project and private Redis. Verify the tested SHA at /release. | Automation prepared, credentials required |
-| Production demo | Separate Render service and Neon project. Main-only release after checks. | Automation prepared, credentials required |
+| Development | Shared Render dev service with a separate Neon project and private Redis. Verify the tested SHA at /release. | Deployed |
+| Production demo | Separate Render service and Neon project. Main-only release after checks. | Deployed |
 
-Use short-lived feature branches and conventional commits. Run checks on PRs and pushes to main. Only trusted workflows may deploy. The target is an automatic development preview after successful PR checks and an automatic live release after successful main checks. Keep a failed release off the live frontend. Record commit, migration and previous working artifact. Revert application artifacts only when compatible with the migrated schema. Prefer additive migrations and forward repair. Test restoration separately before any destructive migration.
+Use short-lived feature branches and conventional commits. Run checks on PRs and pushes to main. Only trusted workflows may deploy. Owner PRs from the same repository deploy to development after checks. Main deploys to production. Keep a failed release off the live frontend. Record commit, migration and previous working artifact. Revert application artifacts only when compatible with the migrated schema. Prefer additive migrations and forward repair. Test restoration separately before any destructive migration.
 
-### Earlier hosting investigation
+### Hosted runtime
 
-The [Render and Neon runbook](DEPLOYMENT.md) supersedes the original Firebase proposal below. Verify the live provider setup separately.
-
-- Firebase Hosting on Spark is the selected static host. Hosting URLs can still use real backend resources. Confirm each preview is pointed at development only. See [Firebase preview behavior](https://firebase.google.com/docs/hosting/github-integration).
-- Render, Neon and Upstash are candidates for API, PostgreSQL and Redis. Verify current quotas, geographic availability, cold starts, connection limits, TLS, queue command consumption, eviction policy and total cost before provisioning. The budget is ₹0. Do not enable billing to make a proposed topology work.
-- A static host and an unrelated API hostname do not replicate Vite's local proxy. Select a same-site deployment or prove a compatible browser session design with both preview and live origins. Test registration, refresh, logout and rejection of unauthorized origins on real browsers before publishing. Do not assume the existing cookie works across sites.
-- The preferred local worker stays online. A bounded scheduled GitHub workflow is a hosted candidate if a continuous process cannot fit the budget. Scheduled execution can be delayed. Test a manual run and document missed-run handling. See [GitHub schedules](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule).
+The [hosting runbook](DEPLOYMENT.md) describes the Render container, isolated Neon projects and deploy hooks. Each environment has an ephemeral Redis instance and a worker inside its web service. The worker can catch up on the same local day after a restart.
 
 ## 6. Failure and operational review
 
