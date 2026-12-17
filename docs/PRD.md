@@ -139,7 +139,7 @@ Keep this guide separate from patient-specific values and show the note alongsid
 
 ### PREF-01 · Preferences and notifications
 
-Profile shows initials, name, email and patient ID where applicable. Offer light, dark and system appearance, timezone editing, sign-out and planned password change. Use 16 Dec 2026 and localized times. Password recovery by email remains conditional on time and provider availability.
+Profile shows initials, name, email and patient ID where applicable. Offer light, dark and system appearance, timezone editing, sign-out and planned password change. Use 16 Dec 2026 and localized times. Password recovery by email is deferred to V2. In V1, Forgot password shows an inline notice and leaves the sign-in fields intact.
 
 A patient can enable one daily reminder and choose its local time, initially 8 PM. Recheck whether fewer than four slots exist before creating the reminder. Offer the missing-entry path. Retries never duplicate a day's reminder. Delivery is best effort. The assignment also requires a privacy-safe background log and a reviewer demonstration.
 
