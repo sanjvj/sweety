@@ -1,3 +1,5 @@
+import { notifyCare } from './inbox.js';
+import { inbox, markRead } from '@sweety/shared';
 import express from 'express';
 import { randomUUID } from 'node:crypto';
 import type { PrismaClient } from '@sweety/database';
@@ -30,6 +32,69 @@ export function care(db: PrismaClient): express.Router {
     if (!session) return fail(401, 'Sign in again.');
     const { id, doctor, patient, demoKey } = session.user;
     if (Boolean(doctor) === Boolean(patient)) return fail(403, 'Invalid account.');
+    if (req.path === '/notifications') {
+      const now = new Date();
+      const where = { recipientId: id, visibleAt: { lte: now } };
+      if (req.method === 'GET') {
+        const rows = await db.notification.findMany({
+          where,
+          orderBy: [{ visibleAt: 'desc' }, { id: 'desc' }],
+          include: {
+            grant: {
+              select: {
+                version: true,
+                temporary: true,
+                status: true,
+                expiresAt: true,
+                doctor: { select: { user: { select: { name: true } } } },
+                patient: { select: { code: true, user: { select: { name: true } } } },
+              },
+            },
+          },
+        });
+        res.json(
+          inbox.parse(
+            rows.map((row) => {
+              const g = row.grant;
+              const valid = active(g, now);
+              return {
+                id: row.id,
+                version: row.version,
+                kind: row.kind,
+                contactId: doctor ? row.patientId : row.doctorId,
+                name: doctor
+                  ? valid
+                    ? g.patient.user.name
+                    : g.patient.code
+                  : g.doctor.user.name,
+                at: row.visibleAt.toISOString(),
+                read: !!row.readAt,
+                temporary: g.temporary,
+                current:
+                  row.version === g.version &&
+                  (row.kind === 'pending'
+                    ? g.status === 'pending'
+                    : row.kind === 'expired'
+                      ? !valid
+                      : valid),
+              };
+            }),
+          ),
+        );
+        return;
+      }
+      const input = markRead.safeParse(req.body);
+      if (req.method !== 'POST' || !req.is('application/json') || !input.success)
+        return fail(400, 'Choose a notification or mark all as read.');
+      const target = 'id' in input.data ? input.data.id : undefined;
+      const result = await db.notification.updateMany({
+        where: { ...where, ...(target ? { id: target } : { readAt: null }) },
+        data: { readAt: now },
+      });
+      if (target && !result.count) return fail(404, 'Notification unavailable.');
+      res.status(204).end();
+      return;
+    }
     const scope = demoKey ? { not: null } : null;
     if (req.method === 'GET' && req.path === '/') {
       const links = await db.accessGrant.findMany({
@@ -143,23 +208,40 @@ export function care(db: PrismaClient): express.Router {
           primary: false,
           version: randomUUID(),
         };
-        await tx.accessGrant.upsert({
+        const created = await tx.accessGrant.upsert({
           where,
           create: { patientId, doctorId, ...data },
           update: data,
         });
+        await notifyCare(tx, created, 'pending');
         return true;
       }
       if (!change.success || !grant || grant.version !== change.data.version)
         return false;
       const data = transition(grant, change.data.action, !!doctor, now);
       if (!data) return false;
-      if (change.data.action === 'primary')
-        await tx.accessGrant.updateMany({
+      if (change.data.action === 'primary') {
+        const old = await tx.accessGrant.findFirst({
           where: { patientId, primary: true },
-          data: { primary: false, version: randomUUID() },
         });
-      await tx.accessGrant.update({ where, data: { ...data, version: randomUUID() } });
+        if (old?.doctorId === doctorId) return false;
+        if (old) {
+          const removed = await tx.accessGrant.update({
+            where: { patientId_doctorId: { patientId, doctorId: old.doctorId } },
+            data: { primary: false, version: randomUUID() },
+          });
+          await notifyCare(tx, removed, 'replaced');
+        }
+      }
+      const updated = await tx.accessGrant.update({
+        where,
+        data: { ...data, version: randomUUID() },
+      });
+      await notifyCare(
+        tx,
+        updated,
+        change.data.action === 'primary' ? 'primary' : updated.status,
+      );
       return true;
     });
     if (!saved)
