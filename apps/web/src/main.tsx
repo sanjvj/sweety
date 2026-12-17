@@ -1,4 +1,4 @@
-import { DemoPatients } from './Demo.js';
+import { Care } from './journal/Care.js';
 import { demoEnabled } from '@sweety/shared';
 import { useResource } from './journal/client.js';
 import { Appearance } from './Appearance.js';
@@ -144,27 +144,24 @@ function App() {
     );
   if (user)
     return (
-      <main className="max-w-lg mx-auto mt-20 space-y-6 p-6">
-        <Brand />
-        <h1 className="text-4xl font-bold">Welcome, {user.name}</h1>
-        <Appearance />
-        {user.demoKey === 'doctor' ? (
-          <>
-            <p>Doctor demo · Fictional data</p>
-            <DemoPatients />
-          </>
-        ) : (
-          <p>Doctor account</p>
-        )}
-        {feedback}
-        <button
-          disabled={busy}
-          className="action"
-          onClick={() => void send('logout', {})}
-        >
-          Sign out
-        </button>
-      </main>
+      <div className="journal clinic">
+        <main>
+          <header>
+            <Brand />
+            <div className="tools">
+              <Appearance />
+              <button disabled={busy} onClick={() => void send('logout', {})}>
+                Sign out
+              </button>
+            </div>
+          </header>
+          {feedback}
+          <p>
+            {user.name} {user.demoKey ? '· Doctor demo' : ''}
+          </p>
+          <Care doctor />
+        </main>
+      </div>
     );
   const title = register ? 'Create account' : 'Sign in';
   return (
