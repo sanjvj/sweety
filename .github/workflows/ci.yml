@@ -11,6 +11,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: pnpm/action-setup@v6.1.1
       - uses: actions/setup-node@v7.2.0
         with:
@@ -38,6 +40,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-node@v7.2.0
         with:
           node-version: 22
@@ -54,3 +58,54 @@ jobs:
       - name: Remove disposable containers and volumes
         if: always()
         run: docker compose down -v
+  hosted:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 22
+      - name: Build and test the hosted image with PostgreSQL
+        run: ./scripts/test-hosted-image.sh
+  deploy:
+    needs: [verify, compose, hosted]
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.RENDER_LIVE_URL != '') ||
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository &&
+       github.event.pull_request.user.login == github.repository_owner && github.actor == github.repository_owner &&
+       github.base_ref == 'main' && vars.RENDER_DEV_URL != '')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: render-${{ github.event_name }}
+      cancel-in-progress: false
+    environment:
+      name: ${{ github.event_name == 'push' && 'production' || 'development' }}
+      url: ${{ github.event_name == 'push' && vars.RENDER_LIVE_URL || vars.RENDER_DEV_URL }}
+    env:
+      DEPLOY_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      DEPLOY_ORIGIN: ${{ github.event_name == 'push' && vars.RENDER_LIVE_URL || vars.RENDER_DEV_URL }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 22
+      - name: Reject stale commits or overlapping environments
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+          DEV_URL: ${{ vars.RENDER_DEV_URL }}
+          LIVE_URL: ${{ vars.RENDER_LIVE_URL }}
+        run: |
+          test "$DEV_URL" != "$LIVE_URL"
+          tip=$(git ls-remote --exit-code origin "refs/heads/$BRANCH" | cut -f1)
+          test "$tip" = "$DEPLOY_SHA"
+      - name: Deploy and verify the expected revision
+        env:
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: node scripts/deploy-render.mjs

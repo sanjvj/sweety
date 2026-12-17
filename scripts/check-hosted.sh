@@ -2,7 +2,7 @@
 # Runs only against a disposable test database. Never point this at a live account store.
 set -euo pipefail
 export NODE_ENV=production SERVE_WEB=1 PORT=31975 APP_ORIGIN=http://127.0.0.1:31975
-export RELEASE_SHA=${GITHUB_SHA:-$(git rev-parse HEAD)}
+export RELEASE_SHA=$(git rev-parse HEAD)
 node apps/api/dist/index.js &
 pid=$!
 trap 'kill "$pid" 2>/dev/null || true; wait "$pid" || true' EXIT
