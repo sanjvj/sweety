@@ -50,6 +50,9 @@ export const mailConfig = z.object({
   APP_ORIGIN: z
     .url({ protocol: /^https$/ })
     .refine((value) => new URL(value).origin === value),
-  RESEND_API_KEY: z.string().min(1),
+  RESEND_API_KEY: z.string().trim().min(1),
   RESET_FROM: z.email(),
 });
+
+// https://resend.com/docs/api-reference/emails/send-email
+export const resendReceipt = z.object({ id: z.string().trim().min(1) });

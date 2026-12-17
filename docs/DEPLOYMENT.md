@@ -31,3 +31,11 @@ For separate copies use `neon env pull --project-id <id> --branch production --f
 or choose `.env.neon-prod` for live. Keep these files private.
 The hosted entrypoint prefers the direct `DATABASE_URL_UNPOOLED` when present.
 On Render set only `DATABASE_URL` to the matching direct connection string.
+
+### Password reset delivery with Resend
+
+1. On the [Resend free plan](https://resend.com/pricing), add a dedicated sending subdomain under [Domains](https://resend.com/domains). Publish the DNS records shown for that subdomain, including SPF and DKIM. Wait for [verification](https://resend.com/docs/dashboard/domains/introduction). Disable click tracking to preserve the reset link fragment.
+2. Under [API Keys](https://resend.com/api-keys), create a sending-only key restricted to the verified domain. Use separate keys for development and production so each can be rotated independently.
+3. In Render, open the development web service and choose Environment. Set `RESEND_API_KEY` privately and `RESET_FROM` to a bare sender address on the verified subdomain. Save and deploy. The hosted entrypoint reads the service origin from `RENDER_EXTERNAL_URL`. Remove any stale manual `APP_ORIGIN` override or set it to this service’s exact HTTPS origin.
+4. Use a regular development account with a mailbox you control. Sign out, request a reset and check delivery in Resend and the inbox. The confirmation screen protects account privacy and cannot prove delivery. Confirm that the link opens the correct service, the new password works and the old link fails on reuse. Keep tokens and full links out of screenshots and logs.
+5. Repeat with the live service and its own key. A 503 indicates missing or invalid configuration. If a request succeeds but no email arrives, check sender verification, key permissions, quota and provider delivery events. A provider receipt confirms acceptance only.

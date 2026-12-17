@@ -1,3 +1,4 @@
+import { Journey } from './Journey.js';
 import type { CareNotice } from '@sweety/shared';
 import { Inbox } from './journal/Inbox.js';
 import { Care } from './journal/Care.js';
@@ -179,6 +180,7 @@ function Recovery({ token, back }: { token: string | null; back: () => void }) {
   );
 }
 function App() {
+  const [journey, showJourney] = useState(false);
   const [token, setToken] = useState(readResetLink);
   const [forgot, setForgot] = useState(false);
   const [target, setTarget] = useState<CareNotice>();
@@ -192,7 +194,9 @@ function App() {
     setError('');
     try {
       setTarget(undefined);
-      setUser(await request(path, body));
+      const next = await request(path, body);
+      showJourney(path === 'register');
+      setUser(next);
     } catch (e) {
       setError(problem(e));
     } finally {
@@ -241,9 +245,12 @@ function App() {
     ) : (
       <StatusPage mode="loading" />
     );
+  if (user?.patient && journey)
+    return <Journey code={user.patient.code} finish={() => showJourney(false)} />;
   if (user?.patient)
     return (
       <Journal
+        replay={() => showJourney(true)}
         name={user.name}
         code={user.patient.code}
         demo={user.demoKey === 'patient'}

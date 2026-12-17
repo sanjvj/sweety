@@ -1,3 +1,4 @@
+import { resetMessage } from './reset-email.js';
 import { throttle } from './security.js';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { mkdir, writeFile, rm } from 'node:fs/promises';
@@ -5,7 +6,13 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import bcrypt from 'bcrypt';
 import type { PrismaClient } from '@sweety/database';
-import { forgotInput, resetInput, mailConfig, portSchema } from '@sweety/shared';
+import {
+  forgotInput,
+  resetInput,
+  mailConfig,
+  resendReceipt,
+  portSchema,
+} from '@sweety/shared';
 import express from 'express';
 
 type Deliver = (email: string, token: string) => Promise<void>;
@@ -20,23 +27,20 @@ export function delivery(): Deliver | undefined {
       // https://resend.com/docs/api-reference/emails/send-email
       const result = await fetch('https://api.resend.com/emails', {
         method: 'POST',
+        redirect: 'error',
         signal: AbortSignal.timeout(10000),
         headers: {
           Authorization: 'Bearer ' + RESEND_API_KEY,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          from: RESET_FROM,
+          from: 'Sweety <' + RESET_FROM + '>',
           to: [email],
-          subject: 'Reset your Sweety password',
-          text:
-            'Open this link within 15 minutes to choose a new password. If you did not request this, ignore this email.\n\n' +
-            APP_ORIGIN +
-            '/#reset=' +
-            token,
+          ...resetMessage(APP_ORIGIN, token),
         }),
       });
-      if (!result.ok) throw new Error('Mail delivery failed');
+      if (!result.ok || !resendReceipt.safeParse(await result.json()).success)
+        throw new Error('Mail delivery failed');
     };
   }
   if (

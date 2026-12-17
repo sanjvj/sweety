@@ -361,6 +361,7 @@ function Summary({
   );
 }
 export function Journal({
+  replay,
   demo,
   name,
   code,
@@ -372,6 +373,7 @@ export function Journal({
   demo: boolean;
   code: string;
   logout: () => void;
+  replay: () => void;
   feedback: React.ReactNode;
   busy: boolean;
 }) {
@@ -486,6 +488,7 @@ export function Journal({
           <section className="paper">
             <h2>{name}</h2>
             <p>Patient ID · {code}</p>
+            <button onClick={replay}>Replay welcome tour</button>
             <Appearance settings />
             <Reminders />
             {demo && <DemoSettings refresh={retry} />}
