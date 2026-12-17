@@ -147,3 +147,14 @@ The [Neon integration PR](https://github.com/sanjvj/sweety/pull/15) exercised th
 | Paging and corrections | Page two contained three of six readings at a limit of three. Editing 90 to 100 changed the daily mean to 112.5. Deleting all entries returned an empty daily report. Logout and cleanup succeeded. |
 
 For another hosted test, use a unique fictional identity and arrange cleanup first. Keep the destructive database test suite on a disposable local database. The read-only release check alone cannot demonstrate database isolation.
+
+## Regular doctor walkthrough
+
+Use the [production site](https://sweety-bmer.onrender.com) for both sessions. The five [review profiles](../README.md#test-a-regular-doctor-account) are ordinary accounts with fictional names and non-deliverable email identifiers. They have no access to shared demo records. Obtain credentials privately from the project owner. Never include passwords, patient IDs, cookies or private files in screenshots or pull requests.
+
+1. **Patient window.** Create a normal test account and save a fictional reading and note. Open Care and copy the patient ID.
+2. **Doctor window.** Use a separate browser profile or private window. Sign in with the assigned email and password. Under Patients, enter the ID, choose Ongoing or 24 hours, then select Send request. A pending request alone must not unlock reports.
+3. **Patient window.** Refresh Care. Confirm the requesting doctor's name and duration, then approve. To test refusal, decline a second doctor's request.
+4. **Doctor window.** Select Refresh, open the assigned patient and choose View reports. Confirm the reading and note are visible and read-only. After the patient edits the reading, reopen the report to fetch the correction. The app uses refresh for these updates.
+5. **Isolation.** Sign in as a different doctor without a grant. The same patient must be absent. Approving an ongoing second doctor allows the patient to change the primary designation. Revoke the first doctor's access separately if it should end.
+6. **Cleanup.** Revoke the test grants in Care, confirm, refresh the doctor roster and verify the patient disappears. Sign out in both windows. Registered account data persists across demo resets.

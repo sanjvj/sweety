@@ -44,7 +44,7 @@ Public signup creates a patient only. Require full name, email, password and con
 
 A successful signup signs the patient in. Existing users sign in through the same screen. Route by server-confirmed profile. Restore a valid session on refresh. Signing out removes private screens and cached account data. An expired session returns the user to sign-in. A failed connection offers retry without presenting an empty journal.
 
-Provision doctors through a controlled process, initially isolated demonstration accounts. Public users cannot select a doctor role. Professional verification and organizational onboarding are outside V1.
+Provision regular doctors privately with a Doctor profile and no initial grants. Five fictional test doctors use ordinary production sign-in and can only request access to registered patients. Shared demo doctors remain limited to demo patients. Public users cannot select a doctor role. Professional verification and organizational onboarding are outside V1.
 
 ### ONB-01 · First visit
 

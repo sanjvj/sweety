@@ -80,6 +80,20 @@ Use an account authorized to run Docker. The web app is at [localhost:5173](http
 
 To run processes separately, load the environment in each terminal, run `pnpm build:shared` once, then `pnpm --filter @sweety/api dev` and `pnpm --filter @sweety/web dev` in separate terminals. Restart after changes to API TypeScript or shared packages. Stop with Ctrl+C. `docker compose down` retains the database volume. The development command starts only PostgreSQL and Redis. Changing the password variable later will not rotate an initialized database password.
 
+## Test a regular doctor account
+
+Five fictional doctor profiles are provisioned on [production](https://sweety-bmer.onrender.com). They use the standard **Sign in** form and persist across the nightly demo refresh. Public registration creates patients only. The project owner holds the private login details. For a walkthrough without credentials, use **Doctor demo**.
+
+| Profile | Doctor | Suggested check |
+|---|---|---|
+| 1 | Dr Aditi Rao | Ongoing care and primary doctor assignment |
+| 2 | Dr Vikram Nair | 24-hour consultation |
+| 3 | Dr Meera Iyer | Pending request and patient decline |
+| 4 | Dr Rohan Shah | Change of primary doctor |
+| 5 | Dr Kavya Menon | Isolation and revocation |
+
+All five have the same doctor permissions. These scenarios are suggestions. No patients are assigned at provisioning. Follow the [two-browser walkthrough](docs/TESTING.md#regular-doctor-walkthrough) with a registered test patient and fictional readings.
+
 ## Try the demo
 
 [Patient summary](docs/screenshots/PatientDemo.png) · [Doctor preview](docs/screenshots/DoctorDemo.png)
