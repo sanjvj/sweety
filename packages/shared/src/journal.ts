@@ -114,10 +114,29 @@ export function dailyTrend(start: string, end: string, rows: Entry[]) {
   const points = [];
   for (let date = start; date <= end; date = shiftDay(date, 1)) {
     const items = rows.filter((r) => r.date === date);
-    points.push({ date, average: statistics(items).average, items });
+    points.push({ date, items });
     if (date === end) break;
   }
   return points;
+}
+// Preserve empty positions so a missing meal never moves a later reading.
+export function slotTrend(
+  days: ReturnType<typeof dailyTrend>,
+  series: Slot | 'all' = 'all',
+) {
+  const selected = series === 'all' ? slots : [series];
+  return days.flatMap((day) =>
+    selected.map((slot, index) => {
+      const entry = day.items.find((row) => row.slot === slot);
+      return {
+        date: day.date,
+        slot,
+        value: entry?.value ?? null,
+        edited: entry?.edited ?? false,
+        connect: index > 0 || series !== 'all',
+      };
+    }),
+  );
 }
 export const reportResult = z.strictObject({
   insights: z.strictObject({

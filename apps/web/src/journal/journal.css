@@ -586,3 +586,49 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+.trend .day-divider {
+  stroke: var(--color-rule);
+  stroke-width: 1;
+}
+.trend .slot-value {
+  font-size: 19px;
+  fill: var(--color-ink);
+  font-weight: 650;
+}
+.trend .slot-axis {
+  font-size: 16px;
+  font-weight: 550;
+}
+.trend .segments {
+  background: var(--color-page);
+  border-radius: 13px;
+}
+.trend .segments button {
+  min-height: 34px;
+  font-size: 0.9rem;
+  padding-inline: 10px;
+}
+.trend .hit {
+  cursor: crosshair;
+}
+.trend .trend-caption {
+  margin-top: 8px;
+  font-size: 0.93rem;
+}
+.trend td {
+  padding-block: 5px;
+}
+.trend td:last-child,
+.trend th:last-child {
+  text-align: right;
+}
+.trend .segments button {
+  flex: 1;
+  white-space: nowrap;
+  min-width: 72px;
+}
+.trend .slot-value {
+  paint-order: stroke;
+  stroke: var(--color-paper);
+  stroke-width: 5px;
+}

@@ -217,19 +217,18 @@ export function Reports({
                   </div>
                 ))}
               </dl>
-              {period === 'daily' ? (
+              <Trend
+                key={period + date}
+                points={dailyTrend(data.start, data.end, data.readings)}
+                monthly={period !== 'daily'}
+              />
+              {period === 'daily' && (
                 <section className="paper">
                   <h2>Daily readings</h2>
                   {data.readings.map((row) => (
                     <Row key={row.id} entry={row} edit={edit} />
                   ))}
                 </section>
-              ) : (
-                <Trend
-                  key={period + date}
-                  points={dailyTrend(data.start, data.end, data.readings)}
-                  monthly
-                />
               )}
             </>
           )}
@@ -324,7 +323,7 @@ function Summary({
           );
         })}
       </section>
-      <Trend key={summary.date} points={trend} />
+      <Trend key={summary.date} points={trend} startOnDay />
       <section className="paper glucose-guide">
         <h2>General glucose ranges</h2>
         <dl>

@@ -176,19 +176,6 @@
     order: 4;
     break-inside: avoid;
   }
-  .slot-bar {
-    display: grid;
-    grid-template-columns: 42mm 1fr 12mm;
-    gap: 3mm;
-    align-items: center;
-    margin-top: 2mm;
-    font-size: 10pt;
-  }
-  .slot-bar svg {
-    width: 100%;
-    height: 4mm;
-    fill: var(--color-highlight);
-  }
   .print-context th {
     overflow-wrap: anywhere;
     color: var(--color-muted);
