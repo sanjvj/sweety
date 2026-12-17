@@ -1,6 +1,7 @@
 import { it, expect } from 'vitest';
 import {
   periodRange,
+  dayView,
   statistics,
   localDay,
   occupiedMessage,
@@ -99,4 +100,12 @@ it('separates latest from the average and groups history', () => {
   expect(view.latest).toEqual(b);
   expect(view.trend.at(-1)?.average).toBe(102.5);
   expect(historyGroups(week).map(([date]) => date)).toEqual([a.date, '2026-10-14']);
+});
+it('compares only the nearest earlier reading in the same slot', () => {
+  const compare = (week: Entry[]) =>
+    dayView({ today: a.date, date: a.date, week, streak: 0 }).comparison;
+  expect(compare([a, { ...b, date: '2026-10-14' }])).toBeNull();
+  expect(
+    compare([a, { ...a, date: '2026-10-13', value: 110 }, { ...a, date: '2026-10-10' }]),
+  ).toEqual({ date: '2026-10-13', delta: -10 });
 });

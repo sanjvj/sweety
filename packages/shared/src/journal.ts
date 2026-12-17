@@ -156,9 +156,17 @@ export function streakThrough(date: string, completeDates: Set<string>) {
 }
 export function dayView(summary: z.infer<typeof summaryResult>) {
   const rows = summary.week.filter((r) => r.date === summary.date);
+  const current = latest(rows);
+  const previous = summary.week
+    .filter((r) => r.slot === current?.slot && r.date < summary.date)
+    .sort((a, b) => b.date.localeCompare(a.date))[0];
   return {
     rows,
-    latest: latest(rows),
+    comparison:
+      current && previous
+        ? { date: previous.date, delta: current.value - previous.value }
+        : null,
+    latest: current,
     free: firstFree(rows),
     trend: dailyTrend(shiftDay(summary.date, -6), summary.date, summary.week),
   };

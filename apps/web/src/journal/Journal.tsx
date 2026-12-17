@@ -252,7 +252,7 @@ function Summary({
   edit: Edit;
   today: boolean;
 }) {
-  const { rows, latest, trend } = dayView(summary);
+  const { rows, latest, trend, comparison } = dayView(summary);
   return (
     <div className="summary-layout">
       <section className="paper latest">
@@ -269,6 +269,17 @@ function Summary({
               {latest.value} <small>mg/dL</small>
             </div>
             <p>{slotLabels[latest.slot]}</p>
+            {comparison && (
+              <p>
+                {comparison.delta === 0
+                  ? 'Same value as'
+                  : Math.abs(comparison.delta) +
+                    ' mg/dL ' +
+                    (comparison.delta > 0 ? 'higher' : 'lower') +
+                    ' than'}{' '}
+                the same slot on {displayDate(comparison.date)}
+              </p>
+            )}
           </>
         ) : (
           <>
@@ -306,6 +317,39 @@ function Summary({
         })}
       </section>
       <Trend key={summary.date} points={trend} />
+      <section className="paper glucose-guide">
+        <h2>General glucose ranges</h2>
+        <dl>
+          <div>
+            <dt>Before a meal</dt>
+            <dd>80–130 mg/dL</dd>
+          </div>
+          <div>
+            <dt>Two hours after the start of a meal</dt>
+            <dd>Below 180 mg/dL</dd>
+          </div>
+          <div>
+            <dt>Low blood sugar</dt>
+            <dd>Below 70 mg/dL</dd>
+          </div>
+        </dl>
+        <p>
+          <strong>Your targets may be different.</strong> Age, health conditions,
+          medications and other factors can affect your targets. Ask your doctor which
+          targets apply to you.
+        </p>
+        <p>
+          Meal slots don’t establish elapsed time. Sweety tracks readings and does not
+          provide medical advice or emergency monitoring.
+        </p>
+        <a
+          href="https://www.cdc.gov/diabetes/treatment/index.html"
+          target="_blank"
+          rel="noreferrer"
+        >
+          CDC guidance on blood sugar
+        </a>
+      </section>
     </div>
   );
 }

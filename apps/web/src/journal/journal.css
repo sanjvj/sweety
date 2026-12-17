@@ -551,3 +551,38 @@
 .reminders fieldset header {
   min-height: 44px;
 }
+.glucose-guide {
+  grid-column: 1/-1;
+}
+.glucose-guide dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 10px;
+  margin-block: 16px;
+}
+.glucose-guide dl div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--color-page);
+  padding: 16px;
+  border-radius: 16px;
+}
+.glucose-guide dt,
+.glucose-guide a {
+  font-size: 0.9rem;
+}
+.glucose-guide dd {
+  font-size: 1.1rem;
+  font-weight: 650;
+}
+.glucose-guide p {
+  margin-bottom: 10px;
+  line-height: 1.5;
+}
+.glucose-guide a {
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
