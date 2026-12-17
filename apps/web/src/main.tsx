@@ -2,12 +2,13 @@ import type { CareNotice } from '@sweety/shared';
 import { Inbox } from './journal/Inbox.js';
 import { Care } from './journal/Care.js';
 import { demoEnabled } from '@sweety/shared';
-import { useResource } from './journal/client.js';
+import { AppBoundary, StatusPage } from './States.js';
+import { useResource, readResponse, problem } from './journal/client.js';
 import { Appearance } from './Appearance.js';
 import { Journal } from './journal/Journal.js';
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { authError, viewer, type Viewer } from '@sweety/shared';
+import { viewer, type Viewer } from '@sweety/shared';
 import './style.css';
 import { Brand, Icon, Preview } from './visuals.js';
 
@@ -16,14 +17,14 @@ async function request(path: string, body?: object) {
     '/auth/' + path,
     body
       ? {
+          signal: AbortSignal.timeout(20000),
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(body),
         }
-      : {},
+      : { signal: AbortSignal.timeout(20000) },
   );
-  const data: unknown = await response.json();
-  if (!response.ok) throw new Error(authError.parse(data).message);
+  const data = await readResponse(response);
   return viewer.nullable().parse(data);
 }
 function Field({
@@ -129,11 +130,7 @@ function Recovery({ token, back }: { token: string | null; back: () => void }) {
                 );
                 setDone(true);
               } catch (err) {
-                setError(
-                  err instanceof Error && err.name === 'Error'
-                    ? err.message
-                    : 'Could not connect. Try again.',
-                );
+                setError(problem(err));
               } finally {
                 setBusy(false);
               }
@@ -197,11 +194,7 @@ function App() {
       setTarget(undefined);
       setUser(await request(path, body));
     } catch (e) {
-      setError(
-        e instanceof Error && e.name === 'Error'
-          ? e.message
-          : 'Could not connect. Please try again.',
-      );
+      setError(problem(e));
     } finally {
       setBusy(false);
     }
@@ -243,19 +236,10 @@ function App() {
       />
     );
   if (user === undefined)
-    return (
-      <main className="mx-auto mt-20 max-w-sm">
-        {error ? (
-          <>
-            {feedback}
-            <button onClick={() => void send('me')}>Retry</button>
-          </>
-        ) : (
-          <div role="status" className="animate-pulse h-52 bg-wash rounded-3xl">
-            Loading Sweety…
-          </div>
-        )}
-      </main>
+    return error ? (
+      <StatusPage mode="failed" message={error} retry={() => void send('me')} />
+    ) : (
+      <StatusPage mode="loading" />
     );
   if (user?.patient)
     return (
@@ -395,4 +379,8 @@ function App() {
 }
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing root');
-createRoot(root).render(<App />);
+const home = location.pathname === '/' || location.pathname === '/index.html';
+if (!home) document.title = 'Page not found · Sweety';
+createRoot(root).render(
+  <AppBoundary>{home ? <App /> : <StatusPage mode="missing" />}</AppBoundary>,
+);
