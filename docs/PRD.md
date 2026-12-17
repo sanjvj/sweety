@@ -139,7 +139,7 @@ Keep this guide separate from patient-specific values and show the note alongsid
 
 ### PREF-01 · Preferences and notifications
 
-Profile shows initials, name, email and patient ID where applicable. Offer light, dark and system appearance, timezone editing, sign-out and planned password change. Use 16 Dec 2026 and localized times. Password recovery by email remains conditional on time and provider availability.
+Profile shows initials, name, email and patient ID where applicable. Offer light, dark and system appearance, timezone editing, sign-out and planned password change. Use 16 Dec 2026 and localized times. Password recovery by email is deferred to V2. In V1, Forgot password shows an inline notice and leaves the sign-in fields intact.
 
 A patient can enable one daily reminder and choose its local time, initially 8 PM. Recheck whether fewer than four slots exist before creating the reminder. Offer the missing-entry path. Retries never duplicate a day's reminder. Delivery is best effort. The assignment also requires a privacy-safe background log and a reviewer demonstration.
 
@@ -147,7 +147,7 @@ Group notifications by day, distinguish unread items, allow mark one or all as r
 
 ### DEMO-01 · Review and submission
 
-Provide Patient demo and Doctor demo entries leading to isolated contexts. Only explicit Load demo data and Clear demo data actions under Settings change fixtures. The required seed command provisions an isolated review environment and sample records on explicit invocation. Never seed on server startup, ordinary signup or a production request. Plan roughly 90 days of synthetic entries, gaps, notes, multiple doctors and patients, pending and active grants, primary and temporary examples. No real records or credentials in screenshots.
+Patient demo and Doctor demo open shared fictional identities without passwords. Show a warning before entry and inside each role. Hosted review deployments automatically restore the five demo identities’ samples and care relationships daily. The patient demo also supports explicit Load and Clear actions in Settings. Registration must never create demo data. A demo doctor cannot request or read a registered patient’s records.
 
 ## 4. Non-functional acceptance
 

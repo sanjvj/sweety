@@ -1,12 +1,12 @@
 import { connectReportCache } from '../src/report-cache.js';
 import { care } from '../src/care.js';
 import { inbox, careList, viewer, type Contact } from '@sweety/shared';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { once } from 'node:events';
 import express from 'express';
 import { PrismaClient } from '@sweety/database';
 import { demoRoster, listResult } from '@sweety/shared';
-import { seedDemo } from '../src/demo.js';
+import { seedDemo, restoreDemos } from '../src/demo.js';
 import { auth } from '../src/auth.js';
 import { journal } from '../src/journal.js';
 it.skipIf(process.env.SWEETY_DB_TEST !== '1')(
@@ -199,4 +199,65 @@ it.skipIf(process.env.SWEETY_DB_TEST !== '1')(
       await db.$disconnect();
     }
   },
+);
+
+it.skipIf(process.env.SWEETY_DB_TEST !== '1')(
+  'restores shared samples once per day without touching registered accounts',
+  async () => {
+    const db = new PrismaClient();
+    const replica = new PrismaClient();
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('HOSTED_DEMOS', '1');
+    try {
+      const regular = await db.user.create({
+        data: {
+          name: 'Isolation test',
+          email: 'isolation-' + crypto.randomUUID() + '@example.invalid',
+          timezone: 'UTC',
+          passwordHash: 'unused',
+          patient: {
+            create: {
+              code: crypto.randomUUID(),
+              readings: {
+                create: { date: new Date('2025-01-01'), slot: 'fasting', value: 97 },
+              },
+            },
+          },
+        },
+      });
+      const before = await db.reading.findMany({ where: { patientId: regular.id } });
+      await Promise.all([restoreDemos(db), restoreDemos(replica)]);
+      const { id } = await db.user.findUniqueOrThrow({ where: { demoKey: 'patient' } });
+      const where = { patientId: id };
+      const readings = await db.reading.count({ where });
+      expect(readings).toBeGreaterThan(300);
+      expect(
+        await db.accessGrant.count({
+          where: { ...where, primary: true, status: 'approved' },
+        }),
+      ).toBe(1);
+      expect(await db.demoRefresh.count()).toBe(1);
+      await db.reading.deleteMany({ where });
+      const restart = new PrismaClient();
+      try {
+        await restoreDemos(restart);
+      } finally {
+        await restart.$disconnect();
+      }
+      expect(await db.reading.count({ where })).toBe(0);
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(Date.now() + 86400000);
+      await restoreDemos(db);
+      expect(await db.reading.count({ where })).toBeGreaterThan(300);
+      expect(await db.reading.findMany({ where: { patientId: regular.id } })).toEqual(
+        before,
+      );
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllEnvs();
+      await db.$disconnect();
+      await replica.$disconnect();
+    }
+  },
+  15000,
 );

@@ -1,0 +1,1 @@
+CREATE TABLE "DemoRefresh" ("day" DATE PRIMARY KEY);

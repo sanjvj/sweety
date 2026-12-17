@@ -1,6 +1,6 @@
 import { throttle } from './security.js';
 import { recovery, delivery } from './recovery.js';
-import { changeSamples } from './demo.js';
+import { changeSamples, demosAvailable, hostedDemos, restoreDemos } from './demo.js';
 import { demoAction, demoLogin, demoResult, demoRoster } from '@sweety/shared';
 import { createHash, randomBytes } from 'node:crypto';
 import express from 'express';
@@ -126,15 +126,17 @@ export function auth(db: PrismaClient, deliver = delivery()): express.Router {
     res.clearCookie('sweety', cookieOptions).json(null);
   });
   router.get('/demo', (_req, res) => {
-    res.json(process.env.NODE_ENV !== 'production');
+    res.json(demosAvailable());
   });
-  if (process.env.NODE_ENV !== 'production') {
+  if (demosAvailable()) {
+    if (hostedDemos()) router.use('/demo', throttle(60));
     router.post('/demo', async (req, res) => {
       const input = demoLogin.safeParse(req.body);
       if (!input.success) {
         res.status(400).json({ message: 'Choose a demo role.' });
         return;
       }
+      if (hostedDemos()) await restoreDemos(db);
       const user = await db.user.findUnique({
         where: { demoKey: input.data.role },
         select: { id: true },
@@ -231,6 +233,6 @@ export function sessionFilter(req: express.Request): Prisma.SessionWhereInput {
   return {
     digest: digest(req),
     expiresAt: { gt: new Date() },
-    ...(process.env.NODE_ENV === 'production' ? { user: { demoKey: null } } : {}),
+    ...(!demosAvailable() ? { user: { demoKey: null } } : {}),
   };
 }

@@ -122,3 +122,8 @@ model Notification {
   @@unique([recipientId, version, kind])
   @@index([recipientId, visibleAt])
 }
+
+// One committed row per restored demo day across restarts and overlapping deployments.
+model DemoRefresh {
+  day DateTime @id @db.Date
+}

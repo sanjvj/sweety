@@ -11,7 +11,7 @@ After signup, patients can [walk through Sweety](docs/screenshots/Journey.png) o
 1. Create a patient account using fictional details. The hosted app may take a moment to wake up. Use a throwaway password and avoid entering personal health information.
 2. Add a fasting reading of 90 and an after-breakfast reading of 130 for the same day. Open Reports and select that day. Expect two entries, a low of 90, a high of 130 and an average of 110.0 mg/dL.
 3. Try the fasting slot again. Edit the existing value to 100 and check that the average becomes 115.0. Delete that reading and confirm only the breakfast reading remains.
-4. For a populated calendar or the doctor workflow, follow the [local demo instructions](#try-the-demo). The public deployment disables demo accounts. See the [doctor view](docs/screenshots/DoctorDemo.png) for a preview.
+4. To try the [doctor view](docs/screenshots/DoctorDemo.png), sign out and choose **Doctor demo**. Open **Patient demo** in a separate browser profile to try both sides of a care request. Neither needs a password.
 
 **Running application** · [Desktop summary](docs/screenshots/Desktop.png) · [Mobile summary](docs/screenshots/Mobile.png) · [Add reading](docs/screenshots/Add.png) · [Monthly trend](docs/screenshots/Reports.png)
 
@@ -84,7 +84,9 @@ To run processes separately, load the environment in each terminal, run `pnpm bu
 
 [Patient summary](docs/screenshots/PatientDemo.png) · [Doctor preview](docs/screenshots/DoctorDemo.png)
 
-Run `pnpm db:seed` after migrations in the local review database. It creates three fictional patients and two doctors, fills empty slots across 90 days in Asia/Kolkata and sets up primary, temporary and pending grants. Rerunning the command renews the 24-hour grant and restores the example relationships. The API and seed command disable demo entry and provisioning when `NODE_ENV=production`.
+**Hosted review.** Open [Sweety](https://sweety-bmer.onrender.com) and select **Patient demo** for Asha Kumar or **Doctor demo** for Dr Ananya Sen. These accounts are shared. Other visitors can see changes, including notes. Use fictional details only. The doctor starts with access to Asha and Ravi. The hosted service restores 90 days of examples, sample relationships, reminders and notifications after midnight in India or when it next wakes up.
+
+**Local review.** Run `pnpm db:seed` after migrations in the local review database. It creates three fictional patients and two doctors and fills empty slots across 90 days. Rerunning renews temporary access. Local demos have no scheduled reset. The manual seed command is disabled in production.
 
 Choose **Patient demo** on the sign-in page. Compare Summary, History and Reports. In **Me → Demo settings**, clearing data removes only untouched samples for Asha. Manual entries and edits remain. Loading data fills missing slots. Everyone using this review database shares the same demo accounts, so enter fictional information only.
 
@@ -133,17 +135,9 @@ Local tests skip database cases by default. Use the [disposable database procedu
 
 Read [AGENTS.md](AGENTS.md). Branch from current main using a short descriptive name. Use conventional commits and a focused pull request. Include requirement IDs, decisions, migration impact, verification and real browser evidence for UI changes. Update the relevant document when a behavior changes. Keep credentials, isolated test rows and personal interview notes outside the public repository.
 
-### Password recovery
+### Password recovery · V2
 
-After applying migrations, create a regular account and choose **Forgot password?** on the sign-in screen. Demo accounts are excluded. In local development leave all three email variables blank. Open the newest text file in `~/.sweety/mail/` on the API machine and paste the link into your browser. Treat this directory like a private mailbox. The API schedules deletion after 15 minutes. A restart can leave expired files behind.
-
-To enable real delivery, verify a sender domain in [Resend](https://resend.com/docs/api-reference/emails/send-email), create a sending API key and set the following on the API server only. Restart the API and test with a mailbox you own. Disable email link tracking to keep the token fragment intact.
-
-- Set `APP_ORIGIN` to the HTTPS website origin without a trailing slash or path.
-- Set `RESET_FROM` to an email address on the verified domain.
-- Store `RESEND_API_KEY` in the deployment secret store.
-
-Production returns 503 for recovery requests without complete configuration. Delivery is best effort. Check server logs for delivery failures. Request a replacement after a minute if necessary. Each link expires in 15 minutes. A successful reset signs out all sessions for that account.
+In V1, **Forgot password?** displays an availability notice without requesting an email or sending a reset link. Use a unique password and save it when registering. The backend and [Resend setup instructions](docs/DEPLOYMENT.md#password-reset-delivery-with-resend) are retained for V2. Existing valid reset links can still be redeemed.
 
 ### Frontend verification and missing pages
 

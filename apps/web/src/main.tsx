@@ -87,34 +87,21 @@ function readResetLink() {
   history.replaceState(null, '', location.pathname + location.search);
   return token;
 }
-function Recovery({ token, back }: { token: string | null; back: () => void }) {
+function Recovery({ token, back }: { token: string; back: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState(false);
-  const resetting = token !== null;
   return (
     <main className="auth signin">
       <Appearance />
       <Preview />
       <section className="panel">
         <Brand />
-        <h1>
-          {done
-            ? resetting
-              ? 'Password updated'
-              : 'Check your email'
-            : resetting
-              ? 'New password'
-              : 'Forgot password?'}
-        </h1>
+        <h1>{done ? 'Password updated' : 'New password'}</h1>
         <p className="subtitle" role="status">
           {done
-            ? resetting
-              ? 'Sign in with your new password. All previous sessions have ended.'
-              : 'If your account is eligible, a link will arrive shortly. It expires in 15 minutes. Check spam or wait a minute before trying again.'
-            : resetting
-              ? 'Choose a password of at least 8 characters.'
-              : 'Enter your account email to request a reset link.'}
+            ? 'Sign in with your new password. All previous sessions have ended.'
+            : 'Choose a password of at least 8 characters.'}
         </p>
         {!done && (
           <form
@@ -125,10 +112,7 @@ function Recovery({ token, back }: { token: string | null; back: () => void }) {
               setBusy(true);
               setError('');
               try {
-                await request(
-                  resetting ? 'reset' : 'forgot',
-                  resetting ? { ...data, token } : data,
-                );
+                await request('reset', { ...data, token });
                 setDone(true);
               } catch (err) {
                 setError(problem(err));
@@ -137,36 +121,25 @@ function Recovery({ token, back }: { token: string | null; back: () => void }) {
               }
             }}
           >
-            {resetting ? (
-              <>
-                <Field
-                  label="New password"
-                  name="password"
-                  type="password"
-                  autoComplete="new-password"
-                />
-                <Field
-                  label="Confirm password"
-                  name="confirmPassword"
-                  type="password"
-                  autoComplete="new-password"
-                />
-              </>
-            ) : (
-              <Field
-                label="Email address"
-                name="email"
-                type="email"
-                autoComplete="email"
-              />
-            )}
+            <Field
+              label="New password"
+              name="password"
+              type="password"
+              autoComplete="new-password"
+            />
+            <Field
+              label="Confirm password"
+              name="confirmPassword"
+              type="password"
+              autoComplete="new-password"
+            />
             {error && (
               <p role="alert" className="text-accent">
                 {error}
               </p>
             )}
             <button className="action" disabled={busy}>
-              {busy ? 'Please wait…' : resetting ? 'Update password' : 'Send reset link'}
+              {busy ? 'Please wait…' : 'Update password'}
             </button>
           </form>
         )}
@@ -195,6 +168,7 @@ function App() {
     try {
       setTarget(undefined);
       const next = await request(path, body);
+      setForgot(false);
       showJourney(path === 'register');
       setUser(next);
     } catch (e) {
@@ -226,10 +200,10 @@ function App() {
       {error}
     </p>
   );
-  if (token !== null || forgot)
+  if (token !== null)
     return (
       <Recovery
-        key={token ?? 'forgot'}
+        key={token}
         token={token}
         back={() => {
           setToken(null);
@@ -283,7 +257,8 @@ function App() {
           </header>
           {feedback}
           <p>
-            {user.name} {user.demoKey ? '· Doctor demo' : ''}
+            {user.name}{' '}
+            {user.demoKey ? '· Shared doctor demo · Use fictional data only' : ''}
           </p>
           <Care key={target?.id} target={target} doctor />
         </main>
@@ -339,10 +314,16 @@ function App() {
               className="justify-self-end text-sm font-semibold text-accent"
               type="button"
               disabled={busy}
-              onClick={() => setForgot(true)}
+              aria-expanded={forgot}
+              onClick={() => setForgot(!forgot)}
             >
               Forgot password?
             </button>
+          )}
+          {!register && forgot && (
+            <p role="status" className="rounded-xl bg-wash p-3 text-sm text-ink">
+              Password reset by email will be available in Sweety V2.
+            </p>
           )}
           {feedback}
           <button disabled={busy} className="action">
@@ -355,6 +336,7 @@ function App() {
             disabled={busy}
             className="font-semibold text-accent"
             onClick={() => {
+              setForgot(false);
               setRegister(!register);
               setError('');
             }}
@@ -365,6 +347,9 @@ function App() {
         {!register && showDemo && (
           <div className="explore">
             <h2>Explore with sample data</h2>
+            <p className="mb-3 text-sm text-muted">
+              Shared demos. Use fictional details only.
+            </p>
             <div className="grid grid-cols-2 gap-4">
               {(['Patient', 'Doctor'] as const).map((role) => (
                 <button
