@@ -30,3 +30,24 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 22
+      - name: Build and start the full stack
+        run: ./scripts/start.sh
+      - name: Check the web proxy, sessions, readings and reports
+        run: |
+          node scripts/stack-smoke.mjs
+          docker compose exec -T api node apps/api/dist/seed.js
+          curl --fail --silent -H 'Content-Type: application/json' -d '{"role":"patient"}' http://127.0.0.1:8080/auth/demo >/dev/null
+      - name: Show service status on failure
+        if: failure()
+        run: docker compose ps -a
+      - name: Remove disposable containers and volumes
+        if: always()
+        run: docker compose down -v

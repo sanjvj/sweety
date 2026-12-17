@@ -164,3 +164,18 @@ Use short-lived feature branches and conventional commits. Run checks on PRs and
 | New release fails smoke test | Mark deployment failed, keep or restore compatible version and record the failure. | Rehearsed rollout and rollback |
 
 Operational signals should cover request duration, status categories, database readiness, cache hits and fallbacks, queue lag, retries and delivery counts. Use aggregate counts and request IDs. Exclude credentials, cookies, email, patient codes, identifiers in URLs, values, free text and request bodies. These are planned controls. Current CI success does not establish production readiness.
+
+### Local Compose deployment
+
+```mermaid
+flowchart LR
+  Browser -->|localhost 8080| Web[Nginx and React assets]
+  Web -->|API paths| API[Express]
+  API --> DB[(PostgreSQL)]
+  API --> Cache[(Redis)]
+  Worker[BullMQ worker] --> Cache
+  Worker --> DB
+  Migration[One-time Prisma migration] --> DB
+```
+
+Nginx serves static assets and preserves the application’s same-origin session cookie. Missing document paths return the built 404 page. Only the proxy reaches the API on the Compose network. Both Node processes resolve Redis by service name. The migration job starts after database readiness. The worker and API start after migration success and Redis readiness. The worker updates a local timestamp after a successful database scan and queue query. The API health probe checks session lookup. The web probe calls Express through Nginx.
