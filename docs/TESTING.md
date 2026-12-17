@@ -103,3 +103,9 @@ Enable notes on a report containing sample notes and confirm they print. Change 
 ### Password recovery
 
 Run the database-backed auth test for unknown email responses, resend cooldown, expiry, concurrent redemption, session revocation and login with the replacement password. Shared tests cover malformed links, mismatched passwords, byte limits and origin validation. For browser verification, use a regular local account and the private mailbox described in the README. Check that the token disappears from the address bar and that a mismatched confirmation can be corrected. Reopen the used link and confirm rejection. Test actual delivery separately on a configured staging server.
+
+### Reading form and application states
+
+After building shared packages, run `pnpm exec vitest run apps/web/tests` for the frontend suite. The standard root test command includes it. Reading tests use the actual form, custom pickers and validators. HTTP responses are isolated for repeatable conflict and outage tests. Cover blank and malformed input, both inclusive limits, tomorrow, custom slot selection, notes, save progress, duplicate and daily limits, edit retries and delete confirmation.
+
+For the browser check, navigate directly to a missing nested URL. Confirm HTTP 404 and the home link in light and dark themes. Delay the first session lookup, return a non-JSON gateway failure and retry with a successful response. The opening state, retry page and sign-in screen should appear in sequence. Repeat against the built preview.

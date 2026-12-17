@@ -72,3 +72,7 @@ Declare ioredis 5.11.1 directly in the API, reusing the version installed by Bul
 ### 2026-12-17 · Password recovery delivery
 
 Use a private local mailbox for offline development and an optional [Resend HTTPS adapter](https://resend.com/docs/api-reference/emails/send-email) through native fetch. This avoids an SMTP dependency and keeps reset secrets out of the console. Production disables the filesystem fallback. No provider account is provisioned by the repository. See the [OWASP recovery guidance](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html) for the rationale behind generic replies, expiring single-use links and session revocation.
+
+### 2026-12-17 · Reading form interaction tests
+
+Use React Testing Library and its DOM peer with jsdom under Vitest. These are development dependencies only. Static markup tests cannot submit forms, move focus or verify recovery after failed requests. A simulated DOM lets CI exercise those interactions without downloading a browser. jsdom lacks native dialog behavior, so the tests supply only open and close methods. Verify actual focus trapping and layout in Chrome.

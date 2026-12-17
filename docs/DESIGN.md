@@ -150,3 +150,9 @@ Target [WCAG 2.2 AA](https://www.w3.org/TR/WCAG22/). Check normal text at 4.5:1,
 3. Test 320px, 390px, tablet, the authentication breakpoint, 1366 × 768 and a wider desktop. Verify light, dark, reduced motion, long names, keyboard-only flow, mobile keyboard, 200% zoom and no horizontal page overflow.
 4. Exercise loading, empty, validation, denied, disconnected, retry and success states. Verify logout and account switching clear private content. Confirm controls work rather than only resembling the PNG.
 5. Include browser screenshots and results with the change. Keep generated references separate from release evidence. For a deliberate redesign, record the decision and update this file and affected references in the same PR.
+
+### Loading and recovery
+
+Show a named status while the first request is pending. Keep the previous same-view content visible during a refresh. Replace it with an actionable error when the request fails. A successfully loaded list with zero entries uses the feature’s empty message. Honor reduced motion for loading placeholders.
+
+Reading errors stay inside the dialog with the entered values intact. Focus invalid input, disable edits during submission and distinguish saving from deleting. The [missing page](screenshots/Not-found.png) uses the compact brand, a plain-language heading and one route home. It must work without a session or API connection. Use the same layout for startup retries and unexpected rendering failures.

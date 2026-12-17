@@ -112,3 +112,9 @@ To enable real delivery, verify a sender domain in [Resend](https://resend.com/d
 - Store `RESEND_API_KEY` in the deployment secret store.
 
 Production returns 503 for recovery requests without complete configuration. Delivery is best effort. Check server logs for delivery failures. Request a replacement after a minute if necessary. Each link expires in 15 minutes. A successful reset signs out all sessions for that account.
+
+### Frontend verification and missing pages
+
+Run `pnpm exec vitest run apps/web/tests` after `pnpm build:shared` for the React form, application state and report tests. See [browser checks](docs/TESTING.md) for manual verification.
+
+The web app uses one document at `/`. Navigation between journal tabs happens within it. Unknown document paths return a [custom 404 page](docs/screenshots/Not-found.png) in development and preview. Configure the static host to serve `dist/404.html` with HTTP 404 for missing pages, keeping API routes separate. A catch-all rewrite to the home page would return HTTP 200.
