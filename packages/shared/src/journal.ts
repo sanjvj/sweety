@@ -15,6 +15,7 @@ export const patchSchema = fields
   .refine((obj) => Object.keys(obj).length > 0, 'Choose a field to edit.');
 export const entrySchema = z.strictObject({
   id: readingId,
+  edited: z.boolean().optional(),
   date: day,
   slot: slotSchema,
   value: z.int().min(40).max(600),
@@ -113,10 +114,29 @@ export function dailyTrend(start: string, end: string, rows: Entry[]) {
   const points = [];
   for (let date = start; date <= end; date = shiftDay(date, 1)) {
     const items = rows.filter((r) => r.date === date);
-    points.push({ date, average: statistics(items).average, items });
+    points.push({ date, items });
     if (date === end) break;
   }
   return points;
+}
+// Preserve empty positions so a missing meal never moves a later reading.
+export function slotTrend(
+  days: ReturnType<typeof dailyTrend>,
+  series: Slot | 'all' = 'all',
+) {
+  const selected = series === 'all' ? slots : [series];
+  return days.flatMap((day) =>
+    selected.map((slot, index) => {
+      const entry = day.items.find((row) => row.slot === slot);
+      return {
+        date: day.date,
+        slot,
+        value: entry?.value ?? null,
+        edited: entry?.edited ?? false,
+        connect: index > 0 || series !== 'all',
+      };
+    }),
+  );
 }
 export const reportResult = z.strictObject({
   insights: z.strictObject({
@@ -140,6 +160,7 @@ export type Report = z.infer<typeof reportResult>;
 
 export const summaryQuery = z.strictObject({ date: day.optional() });
 export const summaryResult = z.strictObject({
+  timezone: z.string(),
   date: day,
   today: day,
   week: z.array(entrySchema),
@@ -154,7 +175,7 @@ export function streakThrough(date: string, completeDates: Set<string>) {
   }
   return count;
 }
-export function dayView(summary: z.infer<typeof summaryResult>) {
+export function dayView(summary: Omit<z.infer<typeof summaryResult>, 'timezone'>) {
   const rows = summary.week.filter((r) => r.date === summary.date);
   const current = latest(rows);
   const previous = summary.week

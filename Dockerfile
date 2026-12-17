@@ -23,3 +23,12 @@ COPY docker/nginx.conf /etc/nginx/nginx.conf
 COPY --from=build /app/apps/web/dist /srv/sweety
 USER nginx
 ENTRYPOINT ["nginx", "-g", "daemon off;"]
+
+# Single-instance demo host. Compose selects the backend and web targets above.
+FROM build AS hosted
+RUN apt-get update && apt-get install -y --no-install-recommends redis-server tini \
+    && rm -rf /var/lib/apt/lists/*
+COPY docker/hosted.sh /app/docker/hosted.sh
+USER node
+ENV NODE_ENV=production SERVE_WEB=1
+ENTRYPOINT ["/usr/bin/tini", "--", "bash", "/app/docker/hosted.sh"]

@@ -3,27 +3,6 @@ import { periods, slotLabels, dailyTrend, type Report } from '@sweety/shared';
 import { displayDate, displayTime } from './client.js';
 import { Trend } from './Trend.js';
 
-function ReportChart({ report }: { report: Report }) {
-  if (report.period !== 'daily')
-    return (
-      <Trend monthly points={dailyTrend(report.start, report.end, report.readings)} />
-    );
-  return (
-    <section>
-      <h2>Glucose by time slot (mg/dL)</h2>
-      {report.readings.map((entry) => (
-        <div className="slot-bar" key={entry.id}>
-          <span>{slotLabels[entry.slot]}</span>
-          <svg viewBox="0 0 600 20" preserveAspectRatio="none" aria-hidden="true">
-            <rect width={entry.value} height="20" rx="6" />
-          </svg>
-          <strong>{entry.value}</strong>
-        </div>
-      ))}
-    </section>
-  );
-}
-
 export function Export({ report: r, name }: { report: Report; name: string }) {
   const [notes, include] = useState(false);
   return (
@@ -49,7 +28,10 @@ export function Export({ report: r, name }: { report: Report; name: string }) {
         <p>For record keeping only. This report does not provide medical advice.</p>
       </section>
       <div className="print-chart">
-        <ReportChart report={r} />
+        <Trend
+          points={dailyTrend(r.start, r.end, r.readings)}
+          monthly={r.period !== 'daily'}
+        />
       </div>
       <table className="print-log">
         <caption>Reading history</caption>
@@ -72,7 +54,15 @@ export function Export({ report: r, name }: { report: Report; name: string }) {
           {r.readings.map((entry) => (
             <tr key={entry.id}>
               <td>{displayDate(entry.date)}</td>
-              <td>{slotLabels[entry.slot]}</td>
+              <td>
+                {slotLabels[entry.slot]}
+                {entry.edited && (
+                  <>
+                    <br />
+                    (edited)
+                  </>
+                )}
+              </td>
               <td>{entry.time ? displayTime(entry.time) : '—'}</td>
               <td>{entry.value}</td>
               {notes && <td>{entry.note}</td>}

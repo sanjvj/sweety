@@ -2,7 +2,7 @@
 
 Sweety is a blood glucose journal for four daily slots. The V1 product lets patients maintain their history and choose which doctors can review it. This educational project is for synthetic information only. It does not provide medical advice or emergency monitoring.
 
-**Current implementation · 17 Dec 2026.** Registration, login, session restoration and logout work against local PostgreSQL. Patients can add, edit and delete their readings, filter paginated history and review daily, month-to-date and previous-month reports. Patients manage access in Care. Approved doctors can search their patients and open read-only reports. Both roles have a care notification inbox. Hosting remains planned.
+**Current implementation · 17 Dec 2026.** Registration, login, session restoration and logout work against local PostgreSQL. Patients can add, edit and delete their readings, filter paginated history and review daily, month-to-date and previous-month reports. Patients manage access in Care. Approved doctors can search their patients and open read-only reports. Both roles have a care notification inbox. The [hosting runbook](docs/DEPLOYMENT.md) covers provider setup and automated releases.
 
 **Running application** · [Desktop summary](docs/screenshots/Desktop.png) · [Mobile summary](docs/screenshots/Mobile.png) · [Add reading](docs/screenshots/Add.png) · [Monthly trend](docs/screenshots/Reports.png)
 
@@ -21,6 +21,8 @@ These screenshots use fictional data from a temporary database. The approved des
 | What must be checked before hosting? | [Security review](docs/SECURITY.md) | Session, proxy, cache and deployment controls |
 
 **First walkthrough.** Start the application below. Register with a fictional identity. Choose a slot in Summary and save a reading. Open the row in History to edit it. Select Reports and compare the daily count and average with your entries. Choose Me to see your patient ID and sign out. Trace the request from [React](apps/web/src/main.tsx) through the [Vite proxy](apps/web/vite.config.mjs), [Express](apps/api/src/auth.ts), [validation](packages/shared/src/auth.ts) and [database](packages/database/prisma/schema.prisma). Read the [HTTP test](apps/api/tests/auth.test.ts) before changing the contract.
+
+**Reading rules.** Each patient can save one reading per slot per day. On a [full day](docs/screenshots/Full-day.png), Add reading lists four edit options. Confirm the selected entry before editing. Actual corrections show (edited) for the patient and authorized doctors. To delete, open the reading directly. Time is optional. As an extension to the assignment’s date rule, today’s measurement cannot be later than the current minute in the patient’s timezone. Earlier dates allow any valid time.
 
 ## Run the entire app with Docker
 
@@ -97,11 +99,13 @@ Delivery is in-app only. The worker checks at startup and approximately once a m
 
 ### Analytics and PDF export
 
+Summary opens with the [selected day](docs/screenshots/Day-trend.png). Switch to [7 days](docs/screenshots/Week-trend.png) to compare the four measurements across the week. Each group runs from fasting through after breakfast, lunch and dinner. Spacing represents slots, not elapsed hours. Missing measurements leave gaps. Select a point to inspect its exact value, or open **View trend values** for the table.
+
 In Reports, select Month to date or Previous month to see the [recording calendar](docs/screenshots/Analytics.png). Each shade represents a count from zero to four. Select a day to open its readings. The consistency ring counts completed days from the earlier of registration or the first recorded date. Backdating or deleting the earliest reading can change that denominator. Today appears separately.
 
-Average changes compare the preceding day, the same elapsed dates of the prior month capped at its last date, or the full month before the reported month. The percentage uses unrounded averages.
+The [average comparison card](docs/screenshots/Comparison.png) shows the report dates and average first, then the comparison dates and their own average. Average changes compare the preceding day, the same elapsed dates of the prior month capped at its last date, or the full month before the reported month. The percentage uses unrounded averages.
 
-Choose **Print / Save as PDF** and select Save as PDF in the browser. The A4 report includes the patient name, dates, statistics, reading history and a chart. Daily charts show values by slot. Longer periods show daily averages regardless of the on-screen filter. Notes are excluded by default and the choice resets when you switch reports. Select **Include notes** before printing to share them. [View a sample monthly PDF with fictional data](docs/screenshots/Monthly-report.pdf). The browser generates the document locally.
+Choose **Print / Save as PDF** and select Save as PDF in the browser. The A4 report includes the patient name, dates, statistics, reading history and a chart. Daily charts show values by slot. Longer periods print every recorded value in slot order regardless of the on-screen filter. Notes are excluded by default and the choice resets when you switch reports. Select **Include notes** before printing to share them. [View a sample monthly PDF with fictional data](docs/screenshots/Monthly-report.pdf). The browser generates the document locally.
 
 ### Report caching
 
@@ -137,3 +141,7 @@ Production returns 503 for recovery requests without complete configuration. Del
 Run `pnpm exec vitest run apps/web/tests` after `pnpm build:shared` for the React form, application state and report tests. See [browser checks](docs/TESTING.md) for manual verification.
 
 The web app uses one document at `/`. Navigation between journal tabs happens within it. Unknown document paths return a [custom 404 page](docs/screenshots/Not-found.png) in development and preview. Configure the static host to serve `dist/404.html` with HTTP 404 for missing pages, keeping API routes separate. A catch-all rewrite to the home page would return HTTP 200.
+
+### Same-origin hosting build
+
+After `pnpm db:generate`, `pnpm build` and `pnpm db:migrate`, set `SERVE_WEB=1` to serve React through Express. Set `NODE_ENV=production`, `APP_ORIGIN` to the HTTPS app origin and `RELEASE_SHA` to the checked-out commit. Start with `node apps/api/dist/index.js`. Use the same isolated database and Redis settings for the separate worker. See the [release checks](docs/TESTING.md#same-origin-release-candidate). These settings are optional for local Docker and Vite development.

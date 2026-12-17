@@ -90,13 +90,17 @@ These dimensions are proposed defaults for screens without implemented CSS. Use 
 
 Use three skippable steps with progress, minimal coral illustration and one primary action. Final step shows the patient ID and Copy with audible confirmation. Keep it findable later. A new patient sees a genuine empty Summary.
 
-The primary surface gives the individual reading, unit, slot and available time. A trend presents seven daily means. Label the distinction. Today lists all four slots with a completion count. Missing rows offer Add. A full day offers review or edit. Streak copy is factual and encouraging. Never count unfinished today as a failure. Preserve date selection when returning from edit.
+The primary surface gives the individual reading, unit, slot and available time. The [day chart](screenshots/Day-trend.png) labels each recorded value above its point. Use a Day and 7 days segmented control. In the [week chart](screenshots/Week-trend.png), separate each group of four positions with a vertical divider. Break the line at missing slots and date boundaries. Keep the slot label visible when the measurement is missing. Today lists all four slots with a completion count. Missing rows offer Add. A full day offers review or edit. Streak copy is factual and encouraging. Never count unfinished today as a failure. Preserve date selection when returning from edit.
 
 ### Add, edit and delete
 
 Use a centered desktop dialog or mobile bottom sheet. Cancel and Save remain reachable above the keyboard. Focus the numeric input. Keep the device numeric keyboard for glucose. Use the shared [pickers](../apps/web/src/journal/Pickers.tsx) for dates, times, slots and trend series. Present the panel as a bottom sheet through 600px and a centered dialog on larger screens. Show the chosen option with a checkmark and a tinted row. Calendar weeks start on Monday. Disable future days and offer Today. The 24-hour time selector applies only on Set or Clear. Cancel and Escape dismiss the active picker without closing the editor.
 
 Use a full-width disclosure for notes with an icon, chevron, privacy reminder and live character count. Preserve text while collapsed. Never draw an OS keyboard, status bar or home indicator into the web app. Place optional notes behind Add a note and explain doctor visibility before entry.
+
+When all four slots exist, open the [full-day sheet](screenshots/Full-day.png) from Add reading. Keep the date, four slot labels, values, units and Edit actions visible together. Do not show a fifth input or Delete in this path. Confirm the date, slot and value before entering edit mode. Explain that authorized doctors will see the correction. Use the literal text (edited) beside changed readings so the meaning survives printing and does not depend on color.
+
+For today’s measurements, disable future hours and future minutes within the current hour. Skip disabled choices during keyboard navigation. Use a filled primary button at least 44px high with a rounded shape and a Set HH:mm label. Clear stays secondary. Leave the reminder clock unrestricted.
 
 For occupied slots offer Edit. Prevent repeated saves while awaiting confirmation. For deletion show the entry date, slot, value, impact on the note and explicit Delete and Cancel actions. Default focus to the safer action. Restore focus to the initiating control or nearest remaining row. Do not remove a record on a failed request.
 

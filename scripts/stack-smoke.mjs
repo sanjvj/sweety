@@ -9,7 +9,7 @@ async function api(path, body, method = body ? 'POST' : 'GET') {
     headers: {
       'content-type': 'application/json',
       cookie,
-      origin: new URL(origin).origin,
+      origin: process.env.APP_ORIGIN || new URL(origin).origin,
     },
     body: body ? JSON.stringify(body) : undefined,
     signal: AbortSignal.timeout(10000),

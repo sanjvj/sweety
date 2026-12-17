@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { calendarMonth, slots, slotLabels } from '@sweety/shared';
+import { clockChoice, calendarMonth, slots, slotLabels } from '@sweety/shared';
 import { Icon } from '../visuals.js';
 import { displayDate, displayTime } from './client.js';
 import './pickers.css';
@@ -214,8 +214,9 @@ function Calendar({
 }
 export function TimePicker({
   required = false,
+  limit = '23:59',
   ...field
-}: Field & { required?: boolean }) {
+}: Field & { required?: boolean; limit?: string }) {
   return (
     <Picker
       {...field}
@@ -224,6 +225,7 @@ export function TimePicker({
     >
       {(close) => (
         <Clock
+          limit={limit}
           required={required}
           value={field.value}
           save={(v) => {
@@ -236,15 +238,19 @@ export function TimePicker({
   );
 }
 function Clock({
+  limit,
   required,
   value,
   save,
 }: {
+  limit: string;
   required: boolean;
   value: string;
   save: (v: string) => void;
 }) {
-  const [time, setTime] = useState(value || new Date().toTimeString().slice(0, 5));
+  const initial =
+    value || (limit === '23:59' ? new Date().toTimeString().slice(0, 5) : limit);
+  const [time, setTime] = useState(initial > limit ? limit : initial);
   const [hour, minute] = time.split(':');
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -255,23 +261,27 @@ function Clock({
   return (
     <>
       <div className="clock" ref={ref}>
-        {['Hour', 'Minute'].map((label, index) => (
+        {(['Hour', 'Minute'] as const).map((label, index) => (
           <div key={label} role="group" aria-label={label}>
             <small>{label}</small>
             <div>
               {Array.from({ length: index ? 60 : 24 }, (_, i) => {
                 const part = String(i).padStart(2, '0');
+                const choice = clockChoice(time, part, label, limit);
                 return (
                   <button
                     type="button"
                     key={part}
+                    disabled={choice === null}
                     tabIndex={part === (index ? minute : hour) ? 0 : -1}
                     onKeyDown={(event) => {
                       const step = { ArrowUp: -1, ArrowDown: 1 }[event.key];
                       if (!step) return;
                       event.preventDefault();
                       const options =
-                        event.currentTarget.parentElement?.querySelectorAll('button');
+                        event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>(
+                          'button:enabled',
+                        );
                       if (!options) return;
                       const next = options[(i + step + options.length) % options.length];
                       next?.focus();
@@ -279,9 +289,9 @@ function Clock({
                     }}
                     aria-label={label + ' ' + part}
                     aria-pressed={part === (index ? minute : hour)}
-                    onClick={() =>
-                      setTime(index ? hour + ':' + part : part + ':' + minute)
-                    }
+                    onClick={() => {
+                      if (choice) setTime(choice);
+                    }}
                   >
                     {part}
                   </button>
@@ -297,7 +307,7 @@ function Clock({
             Clear
           </button>
         )}
-        <button type="button" onClick={() => save(time)}>
+        <button className="set-time" type="button" onClick={() => save(time)}>
           Set {time}
         </button>
       </footer>

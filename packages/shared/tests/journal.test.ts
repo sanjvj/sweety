@@ -9,6 +9,7 @@ import {
   firstFree,
   latest,
   dailyTrend,
+  slotTrend,
   patchSchema,
   listQuery,
   type Entry,
@@ -77,11 +78,24 @@ it('averages readings once and leaves gaps', () => {
     highest: 105,
     lowest: 100,
   });
-  expect(dailyTrend(a.date, '2026-10-17', [a, b]).map((p) => p.average)).toEqual([
-    102.5,
+  const days = dailyTrend(a.date, '2026-10-17', [b, a]);
+  expect(slotTrend(days).map((point) => point.value)).toEqual([
+    100,
+    null,
+    105,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
     null,
     null,
   ]);
+  expect(slotTrend(days, 'lunch').map((point) => point.value)).toEqual([105, null, null]);
+  expect(slotTrend(days)[4]?.connect).toBe(false);
+  expect(slotTrend(days)[1]?.connect).toBe(true);
 });
 
 import { streakThrough, historyGroups } from '../src/journal.js';
@@ -94,11 +108,11 @@ it('keeps yesterday’s streak until today is complete and stops at gaps', () =>
   expect(streakThrough(a.date, days)).toBe(1);
   expect(streakThrough(a.date, new Set())).toBe(0);
 });
-it('separates latest from the average and groups history', () => {
+it('keeps each measurement in the trend and groups history', () => {
   const week = [a, b, { ...b, date: '2026-10-14' }];
   const view = dayView({ week, today: a.date, date: a.date, streak: 0 });
   expect(view.latest).toEqual(b);
-  expect(view.trend.at(-1)?.average).toBe(102.5);
+  expect(view.trend.at(-1)?.items).toEqual([a, b]);
   expect(historyGroups(week).map(([date]) => date)).toEqual([a.date, '2026-10-14']);
 });
 it('compares only the nearest earlier reading in the same slot', () => {

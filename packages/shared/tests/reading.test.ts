@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { readingSchema } from '../src/index.js';
+import {
+  readingSchema,
+  localMinute,
+  measurementSchema,
+  clockChoice,
+} from '../src/index.js';
 const schema = readingSchema('2026-12-16');
 const valid = { date: '2026-12-16', slot: 'fasting', value: 100 };
 describe('reading validation', () => {
@@ -28,4 +33,20 @@ describe('reading validation', () => {
     expect(
       schema.parse({ ...valid, date: '2024-02-29', time: '08:30', note: ' Walk ' }).note,
     ).toBe('Walk'));
+});
+
+it('allows the current minute, optional time and earlier dates but rejects the next minute', () => {
+  const check = measurementSchema(valid.date, '17:13');
+  for (const time of [undefined, '00:00', '17:12', '17:13'])
+    expect(check.safeParse({ ...valid, time }).success).toBe(true);
+  expect(check.safeParse({ ...valid, time: '17:14' }).success).toBe(false);
+  expect(check.safeParse({ ...valid, time: '23:59', date: '2026-12-15' }).success).toBe(
+    true,
+  );
+});
+it('uses the account timezone through midnight and clamps hour changes', () => {
+  expect(localMinute('Asia/Kolkata', new Date('2026-12-16T18:30:00Z'))).toBe('00:00');
+  expect(clockChoice('16:54', '17', 'Hour', '17:13')).toBe('17:13');
+  expect(clockChoice('17:13', '14', 'Minute', '17:13')).toBeNull();
+  expect(clockChoice('00:00', '01', 'Hour', '00:00')).toBeNull();
 });

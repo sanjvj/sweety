@@ -39,3 +39,51 @@ export const reminderJobSchema = z.strictObject({
   patientId: z.uuid(),
   date: z.iso.date(),
 });
+
+export const releaseSchema = z.strictObject({
+  commit: z.string().regex(/^[a-f0-9]{40}$/),
+});
+
+export function localMinute(timezone: string, now = new Date()) {
+  return new Intl.DateTimeFormat('en-GB', {
+    timeZone: timezone,
+    hourCycle: 'h23',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(now);
+}
+export function measurementSchema(today: string, minute: string) {
+  const limit = z.iso.time({ precision: -1 }).parse(minute);
+  return readingSchema(today).refine(
+    (row) => row.date !== today || !row.time || row.time <= limit,
+    { path: ['time'], message: 'Time cannot be in the future.' },
+  );
+}
+export function readingChanged(
+  previous: {
+    date: string;
+    slot: Slot;
+    value: number;
+    time: string | null;
+    note: string | null;
+  },
+  next: Reading,
+) {
+  return (
+    previous.date !== next.date ||
+    previous.slot !== next.slot ||
+    previous.value !== next.value ||
+    previous.time !== (next.time ?? null) ||
+    previous.note !== (next.note || null)
+  );
+}
+export function clockChoice(
+  time: string,
+  part: string,
+  unit: 'Hour' | 'Minute',
+  limit: string,
+) {
+  const candidate = unit === 'Hour' ? part + time.slice(2) : time.slice(0, 3) + part;
+  if (unit === 'Hour' && part === limit.slice(0, 2) && candidate > limit) return limit;
+  return candidate > limit ? null : candidate;
+}

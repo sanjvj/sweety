@@ -1,0 +1,1 @@
+ALTER TABLE "Reading" ADD COLUMN "edited" BOOLEAN NOT NULL DEFAULT false;

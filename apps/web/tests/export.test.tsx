@@ -32,11 +32,11 @@ it('prints daily values with the patient name and omits notes by default', () =>
   expect(html).toContain('<td>105</td>');
   expect(html).not.toContain('private note');
 });
-it('uses daily averages for a month even when some days are missing', () => {
+it('keeps four positions per day for a month even when some days are missing', () => {
   const html = renderToStaticMarkup(
     <Export name="Asha" report={{ ...report, period: 'mtd', start: '2026-10-01' }} />,
   );
-  expect(html).toContain('Daily average');
+  expect(html).toContain('Four slots per day');
   expect(html).toContain('1 Oct 2026 – 15 Oct 2026');
   expect(html).not.toContain('Glucose by time slot');
 });

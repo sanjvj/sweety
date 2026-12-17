@@ -176,19 +176,6 @@
     order: 4;
     break-inside: avoid;
   }
-  .slot-bar {
-    display: grid;
-    grid-template-columns: 42mm 1fr 12mm;
-    gap: 3mm;
-    align-items: center;
-    margin-top: 2mm;
-    font-size: 10pt;
-  }
-  .slot-bar svg {
-    width: 100%;
-    height: 4mm;
-    fill: var(--color-highlight);
-  }
   .print-context th {
     overflow-wrap: anywhere;
     color: var(--color-muted);
@@ -241,4 +228,23 @@
     overflow-wrap: anywhere;
     max-width: 58mm;
   }
+}
+
+.average-periods > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin: 12px 0;
+  font-size: 0.88rem;
+}
+.average-periods dt span {
+  display: block;
+  color: var(--color-muted);
+  margin-bottom: 2px;
+}
+.average-periods dd {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
 }

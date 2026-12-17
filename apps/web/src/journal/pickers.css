@@ -198,3 +198,54 @@ dialog.picker {
     font-size: 14px;
   }
 }
+
+.journal .picker .set-time,
+.journal .edit-choice .confirm-edit {
+  background: var(--color-primary);
+  color: var(--color-oncoral);
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 13px;
+  font-weight: 650;
+}
+.journal .picker .set-time:hover,
+.journal .edit-choice .confirm-edit:hover {
+  background: var(--color-danger);
+}
+.clock button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.edit-choice p {
+  margin-block: 12px;
+  line-height: 1.5;
+}
+.edit-choice footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 18px;
+  flex-wrap: wrap;
+}
+.journal .edit-slot {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 0;
+  text-align: left;
+  color: var(--color-ink);
+  font-size: 0.94rem;
+}
+.edit-slot + .edit-slot {
+  border-top: 1px solid var(--color-rule);
+}
+.edit-slot span:last-child {
+  color: var(--color-primary);
+  font-weight: 650;
+}
+.edit-choice section > strong {
+  font-size: 1.5rem;
+}
