@@ -94,7 +94,11 @@ it.skipIf(process.env.SWEETY_DB_TEST !== '1')(
         careList.parse(await (await call('/care', cookie)).json());
       const first = (await contacts(doctor)).find((c) => c.primary)!;
       const report = '/care/reports/' + first.id + '?period=daily&date=' + first.today;
-      expect((await call(report, doctor)).status).toBe(200);
+      expect(await (await call(report, doctor)).json()).toMatchObject({
+        readings: expect.arrayContaining([
+          expect.objectContaining({ id: before.items[0]?.id, edited: true }),
+        ]),
+      });
       const perform = async (cookie: string, c: Contact, action: string) =>
         (await call('/care/decisions', cookie, { id: c.id, version: c.version, action }))
           .status;

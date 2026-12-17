@@ -1,5 +1,5 @@
 import { connectReportCache } from '../src/report-cache.js';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import express from 'express';
@@ -79,7 +79,7 @@ describe.skipIf(process.env.SWEETY_DB_TEST !== '1')('patient journal', () => {
   });
   it('round trips optional fields, enforces ownership and moves a reading', async () => {
     const row = entrySchema.parse(await (await post(data)).json());
-    expect(row).toMatchObject(data);
+    expect(row).toMatchObject({ ...data, edited: false });
     const path = '/readings/' + row.id;
     for (const method of ['GET', 'PATCH', 'DELETE'])
       expect(
@@ -121,7 +121,12 @@ describe.skipIf(process.env.SWEETY_DB_TEST !== '1')('patient journal', () => {
     });
     const path = '/readings/' + row.id;
     expect((await api(path, 'PATCH', { slot: 'dinner' })).status).toBe(409);
-    expect((await api(path, 'PATCH', { value: 600 })).status).toBe(200);
+    expect(await (await api(path, 'PATCH', { value: input.value })).json()).toMatchObject(
+      { edited: false },
+    );
+    expect(await (await api(path, 'PATCH', { value: 600 })).json()).toMatchObject({
+      edited: true,
+    });
     const after = await db.patient.findUniqueOrThrow({ where: { id: before.id } });
     expect(after.reportRevision - before.reportRevision).toBe(5);
     const page = listResult.parse(
@@ -184,5 +189,28 @@ describe.skipIf(process.env.SWEETY_DB_TEST !== '1')('patient journal', () => {
     expect((await get('2023-02-02', 'mtd')).count).toBe(1);
     await api(path, 'DELETE');
     expect((await get('2023-02-02', 'mtd')).count).toBe(0);
+  });
+  it('enforces the patient clock on new and merged readings', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date('2026-12-17T11:43:30Z'));
+      const today = '2026-12-17';
+      const input = { ...data, date: today, time: '17:14' };
+      expect(await (await post(input)).json()).toMatchObject({
+        message: 'Time cannot be in the future.',
+      });
+      const row = entrySchema.parse(
+        await (await post({ ...input, time: '17:13' })).json(),
+      );
+      const path = '/readings/' + row.id;
+      expect((await api(path, 'PATCH', { time: '17:14' })).status).toBe(400);
+      expect(
+        (await api(path, 'PATCH', { date: '2026-12-16', time: '23:59' })).status,
+      ).toBe(200);
+      expect((await api(path, 'PATCH', { date: today })).status).toBe(400);
+      await api(path, 'DELETE');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

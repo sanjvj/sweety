@@ -12,7 +12,9 @@ import {
   reportInsights,
   periodRange,
   readingId,
-  readingSchema,
+  measurementSchema,
+  localMinute,
+  readingChanged,
   reportQuery,
   reportResult,
   statistics,
@@ -32,7 +34,12 @@ class Problem extends Error {
     super(message);
   }
 }
-type PatientContext = { patientId: string; today: string };
+type PatientContext = {
+  patientId: string;
+  today: string;
+  timezone: string;
+  minute: string;
+};
 type Endpoint = (
   req: express.Request,
   res: express.Response,
@@ -64,7 +71,13 @@ function patientOnly(db: PrismaClient, endpoint: Endpoint): express.RequestHandl
       return;
     }
     try {
-      await endpoint(req, res, { patientId: patient.id, today: localDay(timezone) });
+      const now = new Date();
+      await endpoint(req, res, {
+        patientId: patient.id,
+        timezone,
+        today: localDay(timezone, now),
+        minute: localMinute(timezone, now),
+      });
     } catch (error) {
       if (error instanceof Problem) {
         res.status(error.status).json({ message: error.message });
@@ -87,6 +100,7 @@ function patientOnly(db: PrismaClient, endpoint: Endpoint): express.RequestHandl
 export function serialize(row: Prisma.ReadingGetPayload<object>) {
   return entrySchema.parse({
     id: row.id,
+    edited: row.edited,
     date: row.date.toISOString().slice(0, 10),
     slot: row.slot,
     value: row.value,
@@ -113,17 +127,19 @@ async function owned(db: Prisma.TransactionClient, id: string, patientId: string
 async function mutate(
   tx: Prisma.TransactionClient,
   req: express.Request,
-  { patientId, today }: PatientContext,
+  { patientId, today, minute }: PatientContext,
 ) {
   const id = req.method === 'POST' ? null : requireId(req.params.id);
-  // Lock the owner's revision first. Concurrent edits serialize per patient.
-  // Any rejected write rolls back the revision and the journal change together.
-  await tx.patient.update({
-    where: { id: patientId },
-    data: { reportRevision: { increment: 1 } },
-  });
+  // Serialize writes per patient. Only real changes invalidate reports and reviews.
+  await tx.$queryRaw`SELECT id FROM "Patient" WHERE id = ${patientId}::uuid FOR UPDATE`;
+  const invalidate = () =>
+    tx.patient.update({
+      where: { id: patientId },
+      data: { reportRevision: { increment: 1 } },
+    });
   const existing = id ? await owned(tx, id, patientId) : null;
   if (existing && req.method === 'DELETE') {
+    await invalidate();
     await tx.reading.delete({ where: { id: existing.id, patientId } });
     return null;
   }
@@ -142,7 +158,7 @@ async function mutate(
       note: merged.note ?? undefined,
     };
   }
-  const parsed = readingSchema(today).safeParse(input);
+  const parsed = measurementSchema(today, minute).safeParse(input);
   if (!parsed.success)
     throw new Problem(400, parsed.error.issues[0]?.message ?? 'Invalid reading.');
   const { date, slot, value, time, note } = parsed.data;
@@ -162,10 +178,12 @@ async function mutate(
     slot,
   );
   if (conflict) throw new Problem(409, conflict);
+  if (existing && !readingChanged(existing, parsed.data)) return existing;
+  await invalidate();
   const row = id
     ? await tx.reading.update({
         where: { id, patientId },
-        data: { ...data, fixture: false },
+        data: { ...data, fixture: false, edited: true },
       })
     : await tx.reading.create({ data: { patientId, ...data } });
   return serialize(row);
@@ -186,7 +204,7 @@ export function journal(db: PrismaClient, cache?: ReportCache): express.Router {
   router.delete('/readings/:id', write);
   router.get(
     '/readings/summary',
-    patientOnly(db, async (req, res, { patientId, today }) => {
+    patientOnly(db, async (req, res, { patientId, today, timezone }) => {
       const parsed = summaryQuery.safeParse(req.query);
       if (!parsed.success) throw new Problem(400, 'Choose a valid date.');
       const date = parsed.data.date ?? today;
@@ -213,6 +231,7 @@ export function journal(db: PrismaClient, cache?: ReportCache): express.Router {
       res.json(
         summaryResult.parse({
           today,
+          timezone,
           date,
           week: rows.map(serialize),
           streak: streakThrough(date, complete),

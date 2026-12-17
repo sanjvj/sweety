@@ -57,6 +57,7 @@ model Doctor {
 }
 
 model Reading {
+  edited    Boolean  @default(false)
   fixture   Boolean  @default(false)
   id        String    @id @default(uuid()) @db.Uuid
   patientId String    @db.Uuid

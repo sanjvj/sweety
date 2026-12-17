@@ -2,7 +2,7 @@ import { notifyCare } from './inbox.js';
 import { randomUUID } from 'node:crypto';
 import bcrypt from 'bcrypt';
 import type { Prisma, PrismaClient } from '@sweety/database';
-import { localDay, samples } from '@sweety/shared';
+import { localDay, localMinute, samples } from '@sweety/shared';
 
 export async function changeSamples(
   tx: Prisma.TransactionClient,
@@ -17,14 +17,20 @@ export async function changeSamples(
   });
   if (action === 'clear')
     return tx.reading.deleteMany({ where: { patientId, fixture: true } });
+  const now = new Date();
+  const today = localDay(patient.user.timezone, now);
+  const minute = localMinute(patient.user.timezone, now);
   return tx.reading.createMany({
     skipDuplicates: true,
-    data: samples(localDay(patient.user.timezone), variant).map((row) => ({
+    data: samples(today, variant).map((row) => ({
       ...row,
       patientId,
       fixture: true,
       date: new Date(row.date),
-      time: new Date('1970-01-01T' + row.time + ':00Z'),
+      time:
+        row.date === today && row.time > minute
+          ? null
+          : new Date('1970-01-01T' + row.time + ':00Z'),
     })),
   });
 }

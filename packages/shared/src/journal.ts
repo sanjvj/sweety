@@ -15,6 +15,7 @@ export const patchSchema = fields
   .refine((obj) => Object.keys(obj).length > 0, 'Choose a field to edit.');
 export const entrySchema = z.strictObject({
   id: readingId,
+  edited: z.boolean().optional(),
   date: day,
   slot: slotSchema,
   value: z.int().min(40).max(600),
@@ -140,6 +141,7 @@ export type Report = z.infer<typeof reportResult>;
 
 export const summaryQuery = z.strictObject({ date: day.optional() });
 export const summaryResult = z.strictObject({
+  timezone: z.string(),
   date: day,
   today: day,
   week: z.array(entrySchema),
@@ -154,7 +156,7 @@ export function streakThrough(date: string, completeDates: Set<string>) {
   }
   return count;
 }
-export function dayView(summary: z.infer<typeof summaryResult>) {
+export function dayView(summary: Omit<z.infer<typeof summaryResult>, 'timezone'>) {
   const rows = summary.week.filter((r) => r.date === summary.date);
   const current = latest(rows);
   const previous = summary.week
