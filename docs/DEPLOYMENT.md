@@ -20,3 +20,14 @@ When checks fail, inspect GitHub Actions and Render events. A failed smoke test 
 ## Free-plan tradeoffs
 
 [Render Free](https://render.com/docs/free) web services sleep after 15 idle minutes, share 750 free instance hours per workspace each month and can incur cold starts. Keep both services within the workspace limits and check [Neon usage](https://neon.com/docs/introduction/plans). Do not run keep-alive jobs. Neither service promises continuous reminder execution. Each service has its own local Redis and queue. Cache and pending jobs disappear on restart. Database records, consent and delivered notifications remain in Neon. The worker checks eligible reminders while the service is awake. This deployment assumes a single instance per environment. For a real workload, evaluate an always-on worker, shared durable Redis, monitored backups and external rate limiting.
+
+### Refresh Neon credentials locally
+
+Check the linked project with `neon status` before deploying. Both environments
+use a branch called `production`, so verify the project ID as well. The ignored
+`.neon` link selects one project at a time. The CLI writes to ignored
+`.env.neon` to preserve the local Docker configuration in `.env`.
+For separate copies use `neon env pull --project-id <id> --branch production --file .env.neon-dev`
+or choose `.env.neon-prod` for live. Keep these files private.
+The hosted entrypoint prefers the direct `DATABASE_URL_UNPOOLED` when present.
+On Render set only `DATABASE_URL` to the matching direct connection string.

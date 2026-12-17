@@ -6,6 +6,9 @@ export APP_ORIGIN="${APP_ORIGIN:-${RENDER_EXTERNAL_URL:?Missing public service U
 export RELEASE_SHA="${RELEASE_SHA:-${RENDER_GIT_COMMIT:?Missing release SHA}}"
 export PORT="${PORT:-10000}"
 export REDIS_HOST=127.0.0.1 REDIS_PORT=6379
+# Prefer the direct Neon URL for Prisma migrations and this long-running service.
+# https://neon.com/docs/connect/connect-from-any-app
+export DATABASE_URL="${DATABASE_URL_UNPOOLED:-${DATABASE_URL:-}}"
 : "${DATABASE_URL:?Configure the Neon connection in the hosting dashboard}"
 [[ "$APP_ORIGIN" =~ ^https://[a-zA-Z0-9.-]+$ && "$RELEASE_SHA" =~ ^[a-f0-9]{40}$ ]] || {
   echo 'Invalid release revision or HTTPS origin.' >&2

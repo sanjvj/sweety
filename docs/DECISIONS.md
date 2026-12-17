@@ -92,3 +92,13 @@ Use same-origin browser writes and private proxy addresses. The fixed-window lim
 Serve the built web app and API from each Render service with separate Neon projects. This avoids cross-site session cookies on unrelated hosting domains. Two isolated local Redis processes provide best-effort queues without requiring two hosted Redis subscriptions. The tradeoff is service sleep and ephemeral queue state. See the [deployment runbook](DEPLOYMENT.md).
 
 The previous-month report uses the entire preceding calendar month. Its comparison uses the full month before that. Show both ranges alongside their own averages so the comparison date cannot be mistaken for the reporting period.
+
+## 2026-12-17 · Neon Postgres
+
+Keep Prisma and the existing Express session model. The requested Neon CLI installed
+`@neon/config` for typed service configuration and `@neon/env` for environment
+tooling. The application does not need a second database driver or Neon Auth.
+A long-running Render service can use one direct URL for migrations and runtime.
+Revisit pooling if we scale out. Separate Neon projects isolate development and live
+data even though both default branches are named production. Keep credentials
+and the local project link outside Git.
