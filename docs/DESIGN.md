@@ -94,7 +94,9 @@ The primary surface gives the individual reading, unit, slot and available time.
 
 ### Add, edit and delete
 
-Use a centered desktop dialog or mobile bottom sheet. Cancel and Save remain reachable above the keyboard. Focus the numeric input. Use the device numeric keyboard and native date/time controls when appropriate. Never draw an OS keyboard, status bar or home indicator into the web app. Place optional notes behind Add a note and explain doctor visibility before entry.
+Use a centered desktop dialog or mobile bottom sheet. Cancel and Save remain reachable above the keyboard. Focus the numeric input. Keep the device numeric keyboard for glucose. Use the shared [pickers](../apps/web/src/journal/Pickers.tsx) for dates, times, slots and trend series. Present the panel as a bottom sheet through 600px and a centered dialog on larger screens. Show the chosen option with a checkmark and a tinted row. Calendar weeks start on Monday. Disable future days and offer Today. The 24-hour time selector applies only on Set or Clear. Cancel and Escape dismiss the active picker without closing the editor.
+
+Use a full-width disclosure for notes with an icon, chevron, privacy reminder and live character count. Preserve text while collapsed. Never draw an OS keyboard, status bar or home indicator into the web app. Place optional notes behind Add a note and explain doctor visibility before entry.
 
 For occupied slots offer Edit. Prevent repeated saves while awaiting confirmation. For deletion show the entry date, slot, value, impact on the note and explicit Delete and Cancel actions. Default focus to the safer action. Restore focus to the initiating control or nearest remaining row. Do not remove a record on a failed request.
 
@@ -116,7 +118,7 @@ Doctors see permitted people only. Separate search within connected patients fro
 
 ### Settings and inbox
 
-Group identity, appearance, daily reminder time, timezone, account actions and demo controls. Persist manual light/dark preference over system choice and avoid an incorrect-theme flash. System mode follows changes. This selector remains planned. Disabling reminders disables time editing with explanation. Confirm clearing fixtures and identify the affected demo context.
+Group identity, appearance, daily reminder time, timezone, account actions and demo controls. Persist manual light/dark preference over system choice and avoid an incorrect-theme flash. System mode follows changes. Offer the sun or moon shortcut on authentication screens and in the journal header. Me → Appearance has System, Light and Dark. Store the choice locally for this browser and apply it before first paint. System follows the operating system until a manual choice overrides it. Disabling reminders disables time editing with explanation. Confirm clearing fixtures and identify the affected demo context.
 
 Group inbox rows by date with a readable unread state, time, action and destination. Include Mark all as read and individual controls. Clicking a consent notification opens the request for review. A previously handled request shows the resulting state.
 

@@ -1,6 +1,21 @@
 import React from 'react';
 
 const paths = {
+  calendar: 'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2',
+  down: 'M6 9l6 6 6-6',
+  check: 'M4 12l5 5L20 6',
+  note: 'M4 4h16v12l-5 5H4zM15 21v-5h5M8 9h8M8 13h4',
+  fasting: 'M2 18h20M5 21h14M6 15a6 6 0 0 1 12 0M12 3v3M3 7l2 2M21 7l-2 2M1 14h2M21 14h2',
+  breakfast:
+    'M2 9h15v4a7 7 0 0 1-7 7H9a7 7 0 0 1-7-7ZM17 10h2a3 3 0 0 1 0 6h-2M6 6Q4 4 6 2M10 6Q8 4 10 2M14 6Q12 4 14 2',
+  lunch:
+    'M18 12a6 6 0 1 1-12 0 6 6 0 1 1 12 0M12 1v2M12 21v2M1 12h2M21 12h2M4 4l1.5 1.5M18.5 18.5L20 20M4 20l1.5-1.5M18.5 5.5L20 4',
+  dinner: 'M21 15A10 10 0 0 1 9 3a10 10 0 1 0 12 12Z',
+  Summary: 'M12 21 3 12C-3 5 7-2 12 6C17-2 27 5 21 12Z',
+  History: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 6v7H7',
+  Reports: 'M4 20V12H7V20ZM11 20V7H14V20ZM18 20V3H21V20Z',
+  plus: 'M12 3v18M3 12h18',
+  drop: 'M12 2C8 9 5 11 5 15a7 7 0 1 0 14 0c0-4-3-6-7-13Z',
   email:
     'M3 4.5h18a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-13a1 1 0 0 1 1-1ZM2 6l10 7L22 6',
   lock: 'M6 10h12q2 0 2 2v8q0 2-2 2H6q-2 0-2-2v-8q0-2 2-2ZM7 10V7a5 5 0 0 1 10 0v3',

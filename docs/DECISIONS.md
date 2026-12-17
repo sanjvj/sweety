@@ -56,3 +56,7 @@ Use responsive SVG outlines traced from the approved desktop and mobile sign-in 
 
 ## 2026-12-17 · Authentication typography
 System fonts changed heading shapes and character widths on Linux. Use local Latin WOFF2 assets for Inter and DM Serif Display with fallback fonts for other scripts. These are visual matches to the reference PNGs, which contain no editable type information. Keep text selectable and maintain the independently traced brand artwork. Fontsource distributes both [Inter](https://fontsource.org/fonts/inter) and [DM Serif Display](https://fontsource.org/fonts/dm-serif-display). License files accompany the assets. No remote font request is needed at runtime.
+
+### 17 Dec 2026 · GitHub Actions runtime
+
+GitHub reported that the v4 actions relied on its automatic migration from Node 20. Use Node 24 runners for [checkout](https://github.com/actions/checkout/blob/v7.0.1/action.yml), [Node setup](https://github.com/actions/setup-node/blob/v7.2.0/action.yml) and [pnpm setup](https://github.com/pnpm/action-setup/blob/v6.1.1/action.yml). The application verification runtime remains Node 22. Pinning releases requires deliberate upgrades and avoids depending on the temporary runner fallback.

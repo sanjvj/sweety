@@ -1,3 +1,5 @@
+import { Appearance } from './Appearance.js';
+import { Journal } from './journal/Journal.js';
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { authError, viewer, type Viewer } from '@sweety/shared';
@@ -94,6 +96,13 @@ function App() {
   }
   useEffect(() => {
     void send('me');
+    const expire = () => {
+      setUser(null);
+      setRegister(false);
+      setError('Session expired. Sign in again.');
+    };
+    window.addEventListener('sweety:expired', expire);
+    return () => window.removeEventListener('sweety:expired', expire);
   }, []);
   const feedback = error && (
     <p role="alert" className="text-accent">
@@ -115,14 +124,25 @@ function App() {
         )}
       </main>
     );
+  if (user?.patient)
+    return (
+      <Journal
+        name={user.name}
+        code={user.patient.code}
+        feedback={feedback}
+        busy={busy}
+        logout={() => {
+          setRegister(false);
+          void send('logout', {});
+        }}
+      />
+    );
   if (user)
     return (
       <main className="max-w-lg mx-auto mt-20 space-y-6 p-6">
         <Brand />
         <h1 className="text-4xl font-bold">Welcome, {user.name}</h1>
-        <p>
-          {user.patient ? 'Your patient ID · ' + user.patient.code : 'Doctor account'}
-        </p>
+        <p>Doctor account</p>
         {feedback}
         <button
           disabled={busy}
@@ -136,6 +156,7 @@ function App() {
   const title = register ? 'Create account' : 'Sign in';
   return (
     <main className={'auth ' + (register ? 'signup' : 'signin')}>
+      <Appearance />
       <Preview />
       <section className="panel">
         <Brand />

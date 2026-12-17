@@ -29,7 +29,7 @@ For the full suite use a disposable database. The following Bash subshell expect
 )
 ```
 
-## Existing automated evidence at the December baseline
+## Automated evidence after the patient journal milestone
 
 | Suite | Tests | What it proves |
 |---|---:|---|
@@ -37,6 +37,10 @@ For the full suite use a disposable database. The following Bash subshell expect
 | [Reading schema](../packages/shared/tests/reading.test.ts) | 21 | Required value, accepted boundaries, malformed values, date and leap day, slot, time, note and unknown field handling |
 | [Database](../packages/database/tests/database.test.ts) | 2 | Concurrent slot collision, different owners, edit conflict, range checks, primary and temporary grant constraints |
 | [HTTP authentication](../apps/api/tests/auth.test.ts) | 1 | Reject role injection, register, reject duplicate and wrong password, restore viewer and invalidate on logout |
+| [Journal rules](../packages/shared/tests/journal.test.ts) | 12 | Date ranges, daily trends, statistics, slot selection and completed-day streaks |
+| [Journal HTTP](../apps/api/tests/journal.test.ts) | 4 | Ownership, invalid input, concurrent inserts, revisions, updates, deletion and report cutoffs |
+
+**Browser regression check.** Register a fictional patient. Submit a blank reading, correct it and save. Try the same slot again and verify the conflict. Filter History to one slot, edit the value and confirm the filter persists. Delete the last matching item, check the filtered empty state and clear filters. Compare three values of 98, 142 and 126 with a daily average of 122.0. Check an empty previous month. Interrupt a report request and verify Retry recovers. Review [screenshots](../README.md) at desktop and mobile widths.
 
 Each test can contain multiple assertions. The database and HTTP suites require the disposable flag. Existing tests do not establish full patient isolation in future endpoints. Browser screenshots are manual evidence until a runnable suite is committed.
 

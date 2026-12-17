@@ -3,12 +3,16 @@ import { auth } from './auth.js';
 // https://expressjs.com/en/guide/routing.html
 import express from 'express';
 import { healthSchema, portSchema } from '@sweety/shared';
+import { journal } from './journal.js';
 const app = express();
+const db = new PrismaClient();
 app.disable('x-powered-by');
 app.get('/health', (_req, res) => {
   res.json(healthSchema.parse({ status: 'ok' }));
 });
-app.use('/auth', express.json({ limit: '8kb' }), auth(new PrismaClient()));
+app.use(express.json({ limit: '8kb' }));
+app.use('/auth', auth(db));
+app.use(journal(db));
 const handleError: express.ErrorRequestHandler = (err: unknown, _req, res, _next) => {
   void _next;
   res
