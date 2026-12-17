@@ -36,7 +36,7 @@ assert.match(await missing.text(), /id="root"/);
 assert.equal((await api('/health')).status, 'ok');
 assert.equal(await api('/auth/me'), null);
 const password = randomUUID();
-await api('/auth/register', {
+const registered = await api('/auth/register', {
   name: 'Stack check',
   email: randomUUID() + '@example.invalid',
   password,
@@ -55,3 +55,27 @@ assert.equal((await report()).count, 0);
 await api('/auth/logout', {});
 assert.equal(await api('/auth/me'), null);
 console.log('Web assets, missing page, auth, readings and reports passed.');
+
+if (process.env.CHECK_HOSTED_DEMOS === '1') {
+  const patient = await api('/auth/demo', { role: 'patient' });
+  assert.equal(patient.demoKey, 'patient');
+  assert.ok((await api('/readings?page=1&limit=1')).total > 300);
+  await api('/auth/logout', {});
+  const doctor = await api('/auth/demo', { role: 'doctor' });
+  assert.equal(doctor.demoKey, 'doctor');
+  const roster = await api('/auth/demo/patients');
+  assert.equal(roster.length, 2);
+  assert.ok(roster.every((person) => person.count > 300));
+  const blocked = await fetch(origin + '/care/requests', {
+    method: 'POST',
+    headers: {
+      cookie,
+      origin: process.env.APP_ORIGIN || new URL(origin).origin,
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify({ patientCode: registered.patient.code, temporary: true }),
+  });
+  assert.equal(blocked.status, 409);
+  await api('/auth/logout', {});
+  console.log('Hosted patient and doctor demos and registered patient isolation passed.');
+}

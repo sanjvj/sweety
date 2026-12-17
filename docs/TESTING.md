@@ -120,9 +120,9 @@ Run `pnpm audit` for production and development packages. The production CI gate
 
 ### Same-origin release candidate
 
-The CI verification job runs scripts/check-hosted.sh after building the workspace. It starts a production-mode API with compiled web assets, verifies the commit, checks that demo shortcuts are off and exercises auth and readings against a disposable database. The loopback smoke client replays its own cookie. Verify the Secure cookie separately in a browser on the actual HTTPS domain.
+The CI verification job runs scripts/check-hosted.sh after building the workspace. It starts a production-mode API with compiled web assets, verifies the commit, checks both one-click demos and rejects cross-account care requests and exercises auth and readings against a disposable database. The loopback smoke client replays its own cookie. Verify the Secure cookie separately in a browser on the actual HTTPS domain.
 
-For read-only hosted verification run `node scripts/verify-release.mjs https://your-site.example COMMIT_SHA` with the complete lowercase commit hash. This checks the health response, revision, unauthenticated session, disabled demo login, HTML security policy and JavaScript asset. It never seeds data or registers a user.
+For read-only hosted verification run `node scripts/verify-release.mjs https://your-site.example COMMIT_SHA` with the complete lowercase commit hash. This checks the health response, revision, unauthenticated session, demo availability, HTML security policy and JavaScript asset. It never seeds data or registers a user.
 
 ### Full-day corrections and measurement clock
 

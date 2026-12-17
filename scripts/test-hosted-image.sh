@@ -27,5 +27,5 @@ for attempt in {1..60}; do
   sleep 1
 done
 node scripts/verify-release.mjs "$origin" "$RENDER_GIT_COMMIT"
-APP_ORIGIN="$RENDER_EXTERNAL_URL" node scripts/stack-smoke.mjs "$origin"
+APP_ORIGIN="$RENDER_EXTERNAL_URL" CHECK_HOSTED_DEMOS=1 node scripts/stack-smoke.mjs "$origin"
 docker exec sweety-release-app redis-cli ping | grep -qx PONG

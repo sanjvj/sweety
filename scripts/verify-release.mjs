@@ -18,7 +18,7 @@ async function get(path) {
 const release = await (await get('/release')).json();
 assert.equal(release.commit, expected, 'Wrong deployed revision');
 assert.equal((await (await get('/health')).json()).status, 'ok');
-assert.equal(await (await get('/auth/demo')).json(), false);
+assert.equal(await (await get('/auth/demo')).json(), process.env.HOSTED_DEMOS !== '0');
 assert.equal(await (await get('/auth/me')).json(), null);
 const home = await get('/');
 assert.match(home.headers.get('content-security-policy') ?? '', /frame-ancestors 'none'/);

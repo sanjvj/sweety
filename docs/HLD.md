@@ -74,7 +74,7 @@ flowchart TB
 
 **Persistence boundary.** PostgreSQL owns profiles, credentials, sessions, journal entries and grants. Patient reminder preferences, review state on the primary grant and inbox notifications also live here. Review actions and their notices commit together in PostgreSQL. Redis can accelerate reports and transport jobs. A cache entry cannot establish either the existence of a session or an active grant.
 
-**Demo boundary.** Keep development, automated tests, isolated reviewer demos and real accounts separate. The proposed hosted demo uses a separate data namespace or database with restricted provisioning. Prove isolation including caches, queued work, reset operations and exports before wiring public shortcuts. A documented local seed path is necessary even when hosting fails.
+**Demo boundary.** Each environment keeps its five demo identities in the same database as its registered accounts. Only the server assigns demo keys. Sessions determine the active account and care lookups require matching demo status. Cache keys include the patient identity and report revision. A daily transaction replaces only the named demo accounts’ data. See the [deployment guide](DEPLOYMENT.md).
 
 ## 4. Critical flows
 

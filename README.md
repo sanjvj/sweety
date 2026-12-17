@@ -11,7 +11,7 @@ After signup, patients can [walk through Sweety](docs/screenshots/Journey.png) o
 1. Create a patient account using fictional details. The hosted app may take a moment to wake up. Use a throwaway password and avoid entering personal health information.
 2. Add a fasting reading of 90 and an after-breakfast reading of 130 for the same day. Open Reports and select that day. Expect two entries, a low of 90, a high of 130 and an average of 110.0 mg/dL.
 3. Try the fasting slot again. Edit the existing value to 100 and check that the average becomes 115.0. Delete that reading and confirm only the breakfast reading remains.
-4. For a populated calendar or the doctor workflow, follow the [local demo instructions](#try-the-demo). The public deployment disables demo accounts. See the [doctor view](docs/screenshots/DoctorDemo.png) for a preview.
+4. To try the [doctor view](docs/screenshots/DoctorDemo.png), sign out and choose **Doctor demo**. Open **Patient demo** in a separate browser profile to try both sides of a care request. Neither needs a password.
 
 **Running application** · [Desktop summary](docs/screenshots/Desktop.png) · [Mobile summary](docs/screenshots/Mobile.png) · [Add reading](docs/screenshots/Add.png) · [Monthly trend](docs/screenshots/Reports.png)
 
@@ -84,7 +84,9 @@ To run processes separately, load the environment in each terminal, run `pnpm bu
 
 [Patient summary](docs/screenshots/PatientDemo.png) · [Doctor preview](docs/screenshots/DoctorDemo.png)
 
-Run `pnpm db:seed` after migrations in the local review database. It creates three fictional patients and two doctors, fills empty slots across 90 days in Asia/Kolkata and sets up primary, temporary and pending grants. Rerunning the command renews the 24-hour grant and restores the example relationships. The API and seed command disable demo entry and provisioning when `NODE_ENV=production`.
+**Hosted review.** Open [Sweety](https://sweety-bmer.onrender.com) and select **Patient demo** for Asha Kumar or **Doctor demo** for Dr Ananya Sen. These accounts are shared. Other visitors can see changes, including notes. Use fictional details only. The doctor starts with access to Asha and Ravi. The hosted service restores 90 days of examples, sample relationships, reminders and notifications after midnight in India or when it next wakes up.
+
+**Local review.** Run `pnpm db:seed` after migrations in the local review database. It creates three fictional patients and two doctors and fills empty slots across 90 days. Rerunning renews temporary access. Local demos have no scheduled reset. The manual seed command is disabled in production.
 
 Choose **Patient demo** on the sign-in page. Compare Summary, History and Reports. In **Me → Demo settings**, clearing data removes only untouched samples for Asha. Manual entries and edits remain. Loading data fills missing slots. Everyone using this review database shares the same demo accounts, so enter fictional information only.
 

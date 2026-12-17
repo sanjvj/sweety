@@ -39,3 +39,9 @@ On Render set only `DATABASE_URL` to the matching direct connection string.
 3. In Render, open the development web service and choose Environment. Set `RESEND_API_KEY` privately and `RESET_FROM` to a bare sender address on the verified subdomain. Save and deploy. The hosted entrypoint reads the service origin from `RENDER_EXTERNAL_URL`. Remove any stale manual `APP_ORIGIN` override or set it to this service’s exact HTTPS origin.
 4. Use a regular development account with a mailbox you control. Sign out, request a reset and check delivery in Resend and the inbox. The confirmation screen protects account privacy and cannot prove delivery. Confirm that the link opens the correct service, the new password works and the old link fails on reuse. Keep tokens and full links out of screenshots and logs.
 5. Repeat with the live service and its own key. A 503 indicates missing or invalid configuration. If a request succeeds but no email arrives, check sender verification, key permissions, quota and provider delivery events. A provider receipt confirms acceptance only.
+
+### Shared reviewer accounts
+
+The hosted entrypoint defaults to `HOSTED_DEMOS=1`. Set it to `0` and restart to hide both shortcuts and reject existing demo sessions. For a disabled deployment also set `HOSTED_DEMOS=0` when invoking the verification script. A production API launched without the hosted entrypoint defaults to disabled.
+
+The API checks at startup, on demo login and every five minutes. A unique date in DemoRefresh limits restoration to once per Asia/Kolkata day. While a service sleeps, the next startup catches up. An unsuccessful transaction leaves the date available for retry. Reset replaces readings, grant changes, reminder preferences and notifications for the five named demo identities. Active sessions keep their roles. Other visitors can see shared changes until reset. Never enter private data.
