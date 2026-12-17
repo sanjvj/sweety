@@ -2,6 +2,7 @@
 set -euo pipefail
 # https://render.com/docs/environment-variables
 export NODE_ENV=production SERVE_WEB=1
+export HOSTED_DEMOS="${HOSTED_DEMOS:-1}"
 export APP_ORIGIN="${APP_ORIGIN:-${RENDER_EXTERNAL_URL:?Missing public service URL}}"
 export RELEASE_SHA="${RELEASE_SHA:-${RENDER_GIT_COMMIT:?Missing release SHA}}"
 export PORT="${PORT:-10000}"

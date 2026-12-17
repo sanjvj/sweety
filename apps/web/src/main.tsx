@@ -257,7 +257,8 @@ function App() {
           </header>
           {feedback}
           <p>
-            {user.name} {user.demoKey ? '· Doctor demo' : ''}
+            {user.name}{' '}
+            {user.demoKey ? '· Shared doctor demo · Use fictional data only' : ''}
           </p>
           <Care key={target?.id} target={target} doctor />
         </main>
@@ -346,6 +347,9 @@ function App() {
         {!register && showDemo && (
           <div className="explore">
             <h2>Explore with sample data</h2>
+            <p className="mb-3 text-sm text-muted">
+              Shared demos. Use fictional details only.
+            </p>
             <div className="grid grid-cols-2 gap-4">
               {(['Patient', 'Doctor'] as const).map((role) => (
                 <button

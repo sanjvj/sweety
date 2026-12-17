@@ -1,3 +1,4 @@
+import { hostedDemos, restoreDemos } from './demo.js';
 import { web } from './web.js';
 import { protectRequests } from './security.js';
 import { connectReportCache } from './report-cache.js';
@@ -48,3 +49,12 @@ const handleError: express.ErrorRequestHandler = (err: unknown, _req, res, _next
 };
 app.use(handleError);
 app.listen(portSchema.parse(process.env.PORT));
+
+if (hostedDemos()) {
+  const refresh = () =>
+    restoreDemos(db).catch(() => {
+      console.error('Demo refresh failed. Retrying in five minutes.');
+    });
+  void refresh();
+  setInterval(refresh, 5 * 60_000).unref();
+}
