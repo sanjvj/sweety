@@ -117,3 +117,9 @@ The Compose CI job starts a fresh stack with the reviewer script. It runs `node 
 ### Security and accessibility checks
 
 Run `pnpm audit` for production and development packages. The production CI gate fails on high and critical advisories. Test same-origin browser writes through the deployed proxy, validate origin rejection and the 429 retry header, and verify the demo session filter. Run registration, reading creation and reporting with keyboard-only picker navigation in light and dark themes. Check the console for blocked scripts and verify that dialogs restore focus when closed. Repeat with screen readers before claiming accessibility conformance. See [release gates](SECURITY.md).
+
+### Same-origin release candidate
+
+The CI verification job runs scripts/check-hosted.sh after building the workspace. It starts a production-mode API with compiled web assets, verifies the commit, checks that demo shortcuts are off and exercises auth and readings against a disposable database. The loopback smoke client replays its own cookie. Verify the Secure cookie separately in a browser on the actual HTTPS domain.
+
+For read-only hosted verification run `node scripts/verify-release.mjs https://your-site.example COMMIT_SHA` with the complete lowercase commit hash. This checks the health response, revision, unauthenticated session, disabled demo login, HTML security policy and JavaScript asset. It never seeds data or registers a user.

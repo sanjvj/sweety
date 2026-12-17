@@ -179,3 +179,9 @@ flowchart LR
 ```
 
 Nginx serves static assets and preserves the application’s same-origin session cookie. Missing document paths return the built 404 page. Only the proxy reaches the API on the Compose network. Both Node processes resolve Redis by service name. The migration job starts after database readiness. The worker and API start after migration success and Redis readiness. The worker updates a local timestamp after a successful database scan and queue query. The API health probe checks session lookup. The web probe calls Express through Nginx.
+
+### Single-origin deployment option
+
+When SERVE_WEB=1, Express serves the compiled React assets alongside the API. A missing browser document gets the built 404 page. The original Compose stack and Vite proxy keep their separate web servers by default. The application requires the web build to exist before Express starts. A missing index, theme script or error document stops startup.
+
+Set RELEASE_SHA from the hosting platform’s actual checked-out Git commit. The optional /release endpoint returns this revision. A host must complete database migrations before starting a new API revision. The hosted URL must be an HTTPS origin and match APP_ORIGIN. Dev and production must have distinct databases, cache and queue configuration. Do not direct preview builds at production data.

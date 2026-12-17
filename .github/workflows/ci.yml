@@ -31,6 +31,8 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+      - name: Exercise the same-origin production build
+        run: ./scripts/check-hosted.sh
   compose:
     runs-on: ubuntu-latest
     timeout-minutes: 15

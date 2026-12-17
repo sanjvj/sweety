@@ -137,3 +137,7 @@ Production returns 503 for recovery requests without complete configuration. Del
 Run `pnpm exec vitest run apps/web/tests` after `pnpm build:shared` for the React form, application state and report tests. See [browser checks](docs/TESTING.md) for manual verification.
 
 The web app uses one document at `/`. Navigation between journal tabs happens within it. Unknown document paths return a [custom 404 page](docs/screenshots/Not-found.png) in development and preview. Configure the static host to serve `dist/404.html` with HTTP 404 for missing pages, keeping API routes separate. A catch-all rewrite to the home page would return HTTP 200.
+
+### Same-origin hosting build
+
+After `pnpm db:generate`, `pnpm build` and `pnpm db:migrate`, set `SERVE_WEB=1` to serve React through Express. Set `NODE_ENV=production`, `APP_ORIGIN` to the HTTPS app origin and `RELEASE_SHA` to the checked-out commit. Start with `node apps/api/dist/index.js`. Use the same isolated database and Redis settings for the separate worker. See the [release checks](docs/TESTING.md#same-origin-release-candidate). These settings are optional for local Docker and Vite development.
