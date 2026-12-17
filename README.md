@@ -74,6 +74,10 @@ Open **Me → [Daily reminder](docs/screenshots/Reminders.png)**. Reminders star
 
 Delivery is in-app only. The worker checks at startup and approximately once a minute. If downtime delays a reminder, it can catch up during the same local day. PostgreSQL prevents duplicate delivery even when the time changes. Turning reminders off preserves existing notifications.
 
+### Report caching
+
+The API uses the same local Redis service as the reminder worker. It caches the three report periods for five minutes, including the readings and notes used in a report. A successful change advances the patient’s revision in PostgreSQL, so the next request immediately uses a new key. Old keys expire automatically. The API still checks the session and doctor access on each request. If Redis is offline the API computes reports from PostgreSQL. Reminders resume once Redis recovers.
+
 ## Verification and collaboration
 
 ```sh

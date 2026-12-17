@@ -1,3 +1,4 @@
+import { connectReportCache } from '../src/report-cache.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
@@ -10,8 +11,9 @@ import { journal } from '../src/journal.js';
 
 describe.skipIf(process.env.SWEETY_DB_TEST !== '1')('patient journal', () => {
   const db = new PrismaClient();
+  const cache = process.env.SWEETY_REDIS_TEST === '1' ? connectReportCache() : undefined;
   const server = createServer(
-    express().use(express.json()).use('/auth', auth(db)).use(journal(db)),
+    express().use(express.json()).use('/auth', auth(db)).use(journal(db, cache)),
   );
   let url: string;
   let primary: string;
@@ -45,6 +47,7 @@ describe.skipIf(process.env.SWEETY_DB_TEST !== '1')('patient journal', () => {
   });
   afterAll(async () => {
     server.close();
+    cache?.disconnect();
     await db.$disconnect();
   });
   function api(path: string, method = 'GET', body?: object, cookie = primary) {
@@ -154,5 +157,32 @@ describe.skipIf(process.env.SWEETY_DB_TEST !== '1')('patient journal', () => {
       count: 1,
       readings: [{ slot: 'lunch', value: 101 }],
     });
+  });
+  it('invalidates empty, daily and monthly results on writes, note edits, moves and deletion', async () => {
+    const date = '2023-01-31';
+    const get = async (anchor = date, period = 'daily', cookie = primary) =>
+      reportResult.parse(
+        await (
+          await api(
+            '/reports?date=' + anchor + '&period=' + period,
+            'GET',
+            undefined,
+            cookie,
+          )
+        ).json(),
+      );
+    expect((await get()).count).toBe(0);
+    const row = entrySchema.parse(await (await post({ ...data, date })).json());
+    const path = '/readings/' + row.id;
+    expect((await get()).count).toBe(1);
+    expect((await get(date, 'daily', other)).count).toBe(0);
+    expect((await get('2023-02-02', 'previous')).count).toBe(1);
+    await api(path, 'PATCH', { note: 'Updated' });
+    expect((await get()).readings[0]?.note).toBe('Updated');
+    await api(path, 'PATCH', { date: '2023-02-01' });
+    expect((await get('2023-02-02', 'previous')).count).toBe(0);
+    expect((await get('2023-02-02', 'mtd')).count).toBe(1);
+    await api(path, 'DELETE');
+    expect((await get('2023-02-02', 'mtd')).count).toBe(0);
   });
 });

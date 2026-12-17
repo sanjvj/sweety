@@ -1,3 +1,4 @@
+import { connectReportCache } from '../src/report-cache.js';
 import { care } from '../src/care.js';
 import { inbox, careList, viewer, type Contact } from '@sweety/shared';
 import { expect, it } from 'vitest';
@@ -12,11 +13,13 @@ it.skipIf(process.env.SWEETY_DB_TEST !== '1')(
   'limits demo controls to the seeded patient and preserves edits',
   async () => {
     const db = new PrismaClient();
+    const cache =
+      process.env.SWEETY_REDIS_TEST === '1' ? connectReportCache() : undefined;
     const server = express()
       .use(express.json())
       .use('/auth', auth(db))
-      .use('/care', care(db))
-      .use(journal(db))
+      .use('/care', care(db, cache))
+      .use(journal(db, cache))
       .listen(0, '127.0.0.1');
     try {
       await once(server, 'listening');
@@ -156,6 +159,7 @@ it.skipIf(process.env.SWEETY_DB_TEST !== '1')(
       expect(await expiry()).toBe(0);
     } finally {
       server.close();
+      cache?.disconnect();
       await db.$disconnect();
     }
   },
