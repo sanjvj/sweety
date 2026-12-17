@@ -220,7 +220,7 @@ Care refreshes on focus and every 15 seconds. An open temporary report also sche
 
 GET /care/notifications returns the session recipient’s visible rows newest first. POST /care/notifications accepts either a single notification ID in `id` or `{"all":true}`. Both operations exclude future rows. The UI groups events by browser-local date and compares the event version to current Care data before focusing a request. The API checks the original version again on any decision. No glucose values or notes are stored in notifications.
 
-**Planned storage.** Manual review requests remain planned. Patient reminder settings are stored on Patient. GET and POST /care/reminder resolve the patient from the session. The API accepts a boolean reminderEnabled and a 24-hour HH:mm reminderTime. Reminder notifications use a patient-local reminderDate with a unique patient/date pair. A SQL constraint requires a patient recipient and excludes doctor links for these rows.
+**Reminder storage.** Patient reminder settings are stored on Patient. GET and POST /care/reminder resolve the patient from the session. The API accepts a boolean reminderEnabled and a 24-hour HH:mm reminderTime. Reminder notifications use a patient-local reminderDate with a unique patient/date pair. A SQL constraint requires a patient recipient and excludes doctor links for these rows.
 
 ```mermaid
 sequenceDiagram
@@ -247,3 +247,11 @@ sequenceDiagram
 Use the existing strict reminder schema with patientId and date. The catch-up policy sends once after the due time during the same local date, skips stale past dates and deduplicates repeated local hours. Retry transient failures with a bound. Log only outcome and anonymous job metadata. Use distinct queue and cache key spaces, bounded cache expiry and queue-safe memory settings. Test command use before scheduling a hosted worker.
 
 The proposed preferences interface includes GET and PATCH /preferences. Scope all reads and updates to the session recipient. A review request and Mark reviewed require the current primary relationship. Marking a notification read never approves a request or acknowledges a medical review.
+
+### Primary doctor review
+
+`POST /care/reviews` accepts the other account’s ID and access version. A patient sends `action=request` with the previous review ID or null on first use. This prevents a delayed retry from reopening a completed request. A doctor sends `action=complete` with the outstanding review ID and the report revision displayed in Care. Invalid input returns 400. A stale revision, wrong role or missing active primary grant returns 409. Reload Care before retrying.
+
+The transaction locks the patient row shared by reading writes and grant changes. It writes the latest review state on AccessGrant and inserts a notification for the opposite party using the review ID as its event version. A new request replaces completed state. Revocation and reassignment clear it. The inbox retains past events. The current grant version remains independent so requesting review cannot invalidate an access decision.
+
+Care lists outstanding requests first. Their seven-day trend ends today in the patient’s time zone. A changed report revision flags journal changes after acknowledgment, including edits and deletions. This is a journal-level acknowledgment, with no assertion that individual entries were examined.

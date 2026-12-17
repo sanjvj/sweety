@@ -72,6 +72,10 @@ export async function seedDemo(db: PrismaClient) {
       const temporary = kind === 'temporary';
       const data = {
         temporary,
+        reviewId: null,
+        reviewRequestedAt: null,
+        reviewedAt: null,
+        reviewedRevision: null,
         primary: kind === 'primary',
         status: kind === 'pending' ? ('pending' as const) : ('approved' as const),
         approvedAt: kind === 'pending' ? null : approvedAt,

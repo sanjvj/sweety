@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { active, transition, pageNumbers } from '../src/care.js';
+import { canReview, active, transition, pageNumbers } from '../src/care.js';
 const now = new Date('2026-12-17T23:59:59Z');
 const pending = { status: 'pending', temporary: true, expiresAt: null };
 it('starts temporary access at approval and excludes the expiry instant', () => {
@@ -27,4 +27,27 @@ it('keeps ten numbered pages in range near either end', () => {
   expect(pageNumbers(10, 16)).toContain(10);
   expect(pageNumbers(16, 16)).toEqual([7, 8, 9, 10, 11, 12, 13, 14, 15, 16]);
   expect(pageNumbers(1, 1)).toEqual([1]);
+});
+it('requires the patient and an active ongoing primary grant to request review', () => {
+  const grant = {
+    status: 'approved',
+    temporary: false,
+    expiresAt: null,
+    primary: true,
+    reviewId: null,
+    reviewedAt: null,
+    version: 'v',
+  };
+  const ask = { action: 'request' as const, id: 'doctor', version: 'v', previous: null };
+  expect(canReview(grant, ask, false, 1, now)).toBe(true);
+  expect(canReview(grant, ask, true, 1, now)).toBe(false);
+  for (const change of [
+    { status: 'revoked' },
+    { primary: false },
+    { temporary: true, expiresAt: new Date(now.getTime() + 1000) },
+    { version: 'next' },
+    { reviewId: 'duplicate' },
+  ]) {
+    expect(canReview({ ...grant, ...change }, ask, false, 1, now)).toBe(false);
+  }
 });

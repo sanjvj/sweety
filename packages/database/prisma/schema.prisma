@@ -80,6 +80,10 @@ model AccessGrant {
   status      AccessStatus @default(pending)
   temporary   Boolean
   primary     Boolean      @default(false)
+  reviewId String? @db.Uuid
+  reviewRequestedAt DateTime? @db.Timestamptz
+  reviewedAt DateTime? @db.Timestamptz
+  reviewedRevision Int?
   requestedAt DateTime     @default(now()) @db.Timestamptz
   approvedAt  DateTime?    @db.Timestamptz
   expiresAt   DateTime?    @db.Timestamptz

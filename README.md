@@ -64,6 +64,8 @@ In History, select a [page number](docs/screenshots/Pagination.png) or type a nu
 
 ### Notifications
 
+In **Summary**, compare the latest value with the previous reading from the same slot within seven days. The [CDC guidance](https://www.cdc.gov/diabetes/treatment/index.html) card is general education. In **Care**, choose **Request review** beside the primary doctor. In a separate browser session, open **Doctor demo → View reports → Mark reviewed**. The patient gets an inbox update. This workflow carries no guarantee of a response.
+
 Open the [bell](docs/screenshots/Notifications.png) in either account. Select a request to review it in Care. Approval requires a separate action. Mark one or all visible notifications as read. Changes appear on opening the inbox, returning to the tab or within the next 15-second refresh. Re-running the demo seed resets notifications for the seeded pairs.
 
 ### Daily reminders

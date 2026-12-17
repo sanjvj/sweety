@@ -6,6 +6,11 @@ import { randomUUID } from 'node:crypto';
 import type { PrismaClient } from '@sweety/database';
 import {
   active,
+  canReview,
+  reviewCommand,
+  clearReview,
+  shiftDay,
+  needsReview,
   careList,
   decision,
   localDay,
@@ -71,6 +76,8 @@ export function care(db: PrismaClient, cache?: ReportCache): express.Router {
             grant: {
               select: {
                 version: true,
+                reviewId: true,
+                reviewedAt: true,
                 temporary: true,
                 status: true,
                 expiresAt: true,
@@ -93,9 +100,13 @@ export function care(db: PrismaClient, cache?: ReportCache): express.Router {
                   date: row.reminderDate?.toISOString().slice(0, 10),
                 };
               const valid = active(g, now);
+              const currentReview =
+                valid &&
+                row.version === g.reviewId &&
+                row.kind === (g.reviewedAt ? 'reviewed' : 'reviewRequested');
               return {
                 id: row.id,
-                version: row.version,
+                version: currentReview ? g.version : row.version,
                 kind: row.kind,
                 contactId: doctor ? row.patientId : row.doctorId,
                 name: doctor
@@ -107,12 +118,13 @@ export function care(db: PrismaClient, cache?: ReportCache): express.Router {
                 read: !!row.readAt,
                 temporary: g.temporary,
                 current:
-                  row.version === g.version &&
-                  (row.kind === 'pending'
-                    ? g.status === 'pending'
-                    : row.kind === 'expired'
-                      ? !valid
-                      : valid),
+                  currentReview ||
+                  (row.version === g.version &&
+                    (row.kind === 'pending'
+                      ? g.status === 'pending'
+                      : row.kind === 'expired'
+                        ? !valid
+                        : valid)),
               };
             }),
           ),
@@ -142,7 +154,11 @@ export function care(db: PrismaClient, cache?: ReportCache): express.Router {
         },
         include: {
           patient: {
-            select: { code: true, user: { select: { name: true, timezone: true } } },
+            select: {
+              code: true,
+              reportRevision: true,
+              user: { select: { name: true, timezone: true } },
+            },
           },
           doctor: { select: { user: { select: { name: true } } } },
         },
@@ -160,10 +176,33 @@ export function care(db: PrismaClient, cache?: ReportCache): express.Router {
               pending,
               temporary: g.temporary,
               primary: g.primary,
+              ...(g.reviewId && g.reviewRequestedAt
+                ? {
+                    review: {
+                      id: g.reviewId,
+                      requested: g.reviewRequestedAt.toISOString(),
+                      completed: g.reviewedAt?.toISOString() ?? null,
+                      changed:
+                        g.reviewedRevision !== null &&
+                        g.reviewedRevision !== g.patient.reportRevision,
+                    },
+                  }
+                : {}),
               expires: g.expiresAt?.toISOString() ?? null,
             };
             if (!doctor) return { ...base, name: g.doctor.user.name };
             if (pending) return { ...base, name: g.patient.code };
+            const today = localDay(g.patient.user.timezone);
+            const week =
+              g.reviewId && !g.reviewedAt
+                ? await db.reading.findMany({
+                    where: {
+                      patientId: g.patientId,
+                      date: { gte: new Date(shiftDay(today, -6)), lte: new Date(today) },
+                    },
+                    orderBy: [{ date: 'asc' }, { slot: 'asc' }],
+                  })
+                : undefined;
             const row = await db.reading.findFirst({
               where: { patientId: g.patientId },
               orderBy: [{ date: 'desc' }, { slot: 'desc' }],
@@ -171,12 +210,18 @@ export function care(db: PrismaClient, cache?: ReportCache): express.Router {
             return {
               ...base,
               name: g.patient.user.name,
-              today: localDay(g.patient.user.timezone),
+              today,
+              week: week?.map(serialize),
+              revision: g.patient.reportRevision,
               latest: row ? serialize(row) : null,
             };
           }),
       );
-      res.json(careList.parse(items));
+      res.json(
+        careList
+          .parse(items)
+          .sort((a, b) => Number(needsReview(b)) - Number(needsReview(a))),
+      );
       return;
     }
     if (req.method === 'GET' && req.path.startsWith('/reports/')) {
@@ -211,6 +256,57 @@ export function care(db: PrismaClient, cache?: ReportCache): express.Router {
     }
     if (req.method !== 'POST' || !req.is('application/json'))
       return fail(400, 'Send a JSON request.');
+    if (req.path === '/reviews') {
+      const input = reviewCommand.safeParse(req.body);
+      if (!input.success) return fail(400, 'Check the review details.');
+      const command = input.data;
+      const patientId = doctor ? command.id : id;
+      const doctorId = doctor ? id : command.id;
+      const saved = await db.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT id FROM "Patient" WHERE id = ${patientId}::uuid FOR UPDATE`;
+        const where = { patientId_doctorId: { patientId, doctorId } };
+        const grant = await tx.accessGrant.findFirst({
+          where: {
+            patientId,
+            doctorId,
+            patient: { user: { demoKey: scope } },
+            doctor: { user: { demoKey: scope } },
+          },
+          include: { patient: { select: { reportRevision: true } } },
+        });
+        const now = new Date();
+        if (
+          !grant ||
+          !canReview(grant, command, !!doctor, grant.patient.reportRevision, now)
+        )
+          return false;
+        const version = command.action === 'request' ? randomUUID() : command.reviewId;
+        await tx.accessGrant.update({
+          where,
+          data:
+            command.action === 'request'
+              ? { ...clearReview, reviewId: version, reviewRequestedAt: now }
+              : { reviewedAt: now, reviewedRevision: command.revision },
+        });
+        await tx.notification.create({
+          data: {
+            patientId,
+            doctorId,
+            version,
+            kind: doctor ? 'reviewed' : 'reviewRequested',
+            recipientId: command.id,
+          },
+        });
+        return true;
+      });
+      if (!saved)
+        return fail(
+          409,
+          'Access, readings or review status changed. Check the latest details and try again.',
+        );
+      res.status(204).end();
+      return;
+    }
     const request = requestAccess.safeParse(req.body);
     const change = decision.safeParse(req.body);
     const create = req.path === '/requests';
@@ -235,6 +331,7 @@ export function care(db: PrismaClient, cache?: ReportCache): express.Router {
       if (create && request.success) {
         if (grant && (active(grant, now) || grant.status === 'pending')) return false;
         const data = {
+          ...clearReview,
           temporary: request.data.temporary,
           status: 'pending' as const,
           requestedAt: now,
@@ -264,14 +361,14 @@ export function care(db: PrismaClient, cache?: ReportCache): express.Router {
         if (old) {
           const removed = await tx.accessGrant.update({
             where: { patientId_doctorId: { patientId, doctorId: old.doctorId } },
-            data: { primary: false, version: randomUUID() },
+            data: { ...clearReview, primary: false, version: randomUUID() },
           });
           await notifyCare(tx, removed, 'replaced');
         }
       }
       const updated = await tx.accessGrant.update({
         where,
-        data: { ...data, version: randomUUID() },
+        data: { ...clearReview, ...data, version: randomUUID() },
       });
       await notifyCare(
         tx,

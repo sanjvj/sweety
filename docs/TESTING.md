@@ -87,3 +87,9 @@ Each test can contain multiple assertions. The database and HTTP suites require 
 - [ ] Verify development preview and production separation, deployment recovery and ₹0 constraints. Describe unsupported features plainly.
 - [ ] Revisit optional notes, printing, manual review and forgot-password delivery. Move incomplete work to the roadmap.
 - [ ] Check public history, README commands, .env.example, assumptions, seed instructions, reviewer journey, V2 recommendations, screenshot or walkthrough and release notes. Verify the submitted commit and tag.
+
+### Review requests and educational guidance
+
+Use separate patient and doctor demo sessions. Check that only the primary connection offers Request review. Send one request and refresh Patients. Verify the badge, queue ordering, trend and report access. Mark reviewed once and verify the patient inbox. Edit a reading and check that Care reports a change since review. Switch primary doctors during a second request and confirm the old request can no longer be completed.
+
+Shared tests cover role, expiry, duplicate and same-slot comparison rules. The database-backed demo test checks stale revision rejection, notification delivery, replay protection and reassignment. In Summary confirm that the guide and individual-target note appear together, including on a narrow screen.

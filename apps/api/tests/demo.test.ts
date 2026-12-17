@@ -100,6 +100,37 @@ it.skipIf(process.env.SWEETY_DB_TEST !== '1')(
           .status;
       const team = await contacts(patient);
       const primary = team.find((c) => c.primary)!;
+      const review = async (cookie: string, body: object) =>
+        (await call('/care/reviews', cookie, body)).status;
+      const ask = {
+        action: 'request',
+        id: primary.id,
+        version: primary.version,
+        previous: null,
+      };
+      expect(await review(patient, ask)).toBe(204);
+      expect(await review(patient, ask)).toBe(409);
+      const queued = (await contacts(doctor))[0]!;
+      expect(queued.id).toBe(first.id);
+      expect(queued.week?.length).toBeGreaterThan(0);
+      const finish = {
+        action: 'complete',
+        id: queued.id,
+        version: queued.version,
+        reviewId: queued.review!.id,
+        revision: queued.revision,
+      };
+      expect(await review(doctor, { ...finish, revision: queued.revision! + 1 })).toBe(
+        409,
+      );
+      expect(await review(doctor, finish)).toBe(204);
+      expect(await review(doctor, finish)).toBe(409);
+      expect(
+        (await notices(patient)).filter((n) => n.kind === 'reviewed' && n.current),
+      ).toHaveLength(1);
+      expect(await review(patient, ask)).toBe(409);
+      expect(await review(patient, { ...ask, previous: finish.reviewId })).toBe(204);
+      const outstanding = (await contacts(doctor))[0]!.review!;
       const other = team.find((c) => c.pending)!;
       expect(await perform(patient, other, 'approve')).toBe(204);
       expect(
@@ -109,6 +140,7 @@ it.skipIf(process.env.SWEETY_DB_TEST !== '1')(
           'primary',
         ),
       ).toBe(204);
+      expect(await review(doctor, { ...finish, reviewId: outstanding.id })).toBe(409);
       expect(await perform(patient, primary, 'revoke')).toBe(409);
       const updated = (await contacts(patient)).find((c) => c.id === primary.id)!;
       expect(updated.primary).toBe(false);

@@ -1,5 +1,7 @@
 import { z } from 'zod';
 export const notificationTitles = {
+  reviewRequested: 'Review requested',
+  reviewed: 'Your doctor marked your request reviewed',
   pending: 'Access requested',
   approved: 'Access approved',
   declined: 'Request declined',

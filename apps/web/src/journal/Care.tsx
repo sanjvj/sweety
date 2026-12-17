@@ -1,6 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import {
   careList,
+  needsReview,
+  dailyTrend,
+  shiftDay,
   slotLabels,
   type CareNotice,
   type Action,
@@ -9,6 +12,7 @@ import {
 import { displayDate, problem, journalRequest, useResource } from './client.js';
 import { DatePicker } from './Pickers.js';
 import { Reports } from './Journal.js';
+import { Trend } from './Trend.js';
 import './care.css';
 
 const labels = {
@@ -92,13 +96,59 @@ export function Care({
   if (doctor && selected)
     return (
       <>
-        <button className="back" onClick={() => select('')}>
+        <button
+          className="back"
+          onClick={() => {
+            setNotice('');
+            setFailure('');
+            select('');
+          }}
+        >
           ‹ All patients
         </button>
         {current?.today ? (
           <>
             <h2>{current.name}</h2>
             <p>Read only · {duration(current)}</p>
+            {current.review && (
+              <div className="care">
+                {needsReview(current) && current.week && (
+                  <Trend
+                    points={dailyTrend(
+                      shiftDay(current.today, -6),
+                      current.today,
+                      current.week,
+                    )}
+                  />
+                )}
+                <section className="paper">
+                  <ReviewStatus contact={current} />
+                  {needsReview(current) && (
+                    <button
+                      className="send"
+                      disabled={busy}
+                      onClick={() =>
+                        void submit(
+                          'reviews',
+                          {
+                            action: 'complete',
+                            id: current.id,
+                            version: current.version,
+                            reviewId: current.review?.id,
+                            revision: current.revision,
+                          },
+                          'Patient notified.',
+                        )
+                      }
+                    >
+                      Mark reviewed
+                    </button>
+                  )}
+                  <div role="status">{busy ? 'Saving…' : notice}</div>
+                  {failure && <p role="alert">{failure}</p>}
+                </section>
+              </div>
+            )}
             <div className="datebar">
               <DatePicker
                 label="Report date"
@@ -143,6 +193,13 @@ export function Care({
             {c.primary ? 'Primary doctor · ' : ''}
             {duration(c)}
           </p>
+          <ReviewStatus contact={c} />
+          {!doctor && c.primary && (
+            <p>
+              For routine questions only. A review request doesn’t guarantee a reply or
+              emergency monitoring.
+            </p>
+          )}
           {c.pending && !doctor && (
             <p>
               Approval lets this doctor read your full history, reports and notes. They
@@ -163,9 +220,31 @@ export function Care({
           )}
         </div>
         <div className="care-actions">
+          {!doctor && c.primary && !needsReview(c) && (
+            <button
+              className="send"
+              disabled={busy}
+              onClick={() =>
+                void submit(
+                  'reviews',
+                  {
+                    action: 'request',
+                    id: c.id,
+                    version: c.version,
+                    previous: c.review?.id ?? null,
+                  },
+                  'Review requested.',
+                )
+              }
+            >
+              Request review
+            </button>
+          )}
           {doctor && !c.pending && (
             <button
               onClick={() => {
+                setFailure('');
+                setNotice('');
                 select(c.id);
                 setDate(c.today ?? '');
               }}
@@ -304,5 +383,24 @@ export function Care({
         )}
       </section>
     </div>
+  );
+}
+
+function ReviewStatus({ contact }: { contact: Contact }) {
+  const review = contact.review;
+  if (!review) return null;
+  return (
+    <p>
+      <strong className="review-label">
+        {review.completed ? 'Marked reviewed' : 'Review requested'}
+      </strong>{' '}
+      · {new Date(review.completed ?? review.requested).toLocaleString()}
+      {review.changed && (
+        <>
+          <br />
+          Readings changed since review
+        </>
+      )}
+    </p>
   );
 }

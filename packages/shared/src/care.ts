@@ -22,6 +22,16 @@ export const careList = z.array(
     pending: z.boolean(),
     temporary: z.boolean(),
     primary: z.boolean(),
+    review: z
+      .object({
+        id: z.uuid(),
+        requested: z.iso.datetime(),
+        completed: z.iso.datetime().nullable(),
+        changed: z.boolean(),
+      })
+      .optional(),
+    revision: z.int().optional(),
+    week: z.array(entrySchema).optional(),
     expires: z.iso.datetime().nullable(),
     today: day.optional(),
     latest: entrySchema.nullable().optional(),
@@ -58,4 +68,51 @@ export function transition(g: Grant, action: Action, doctor: boolean, now: Date)
 export function pageNumbers(page: number, total: number, width = 10) {
   const start = Math.max(1, Math.min(page - Math.floor(width / 2), total - width + 1));
   return Array.from({ length: Math.min(width, total) }, (_, i) => start + i);
+}
+
+const reviewPair = { id: z.uuid(), version: z.uuid() };
+export const reviewCommand = z.discriminatedUnion('action', [
+  z.strictObject({
+    ...reviewPair,
+    action: z.literal('request'),
+    previous: z.uuid().nullable(),
+  }),
+  z.strictObject({
+    ...reviewPair,
+    action: z.literal('complete'),
+    reviewId: z.uuid(),
+    revision: z.int().nonnegative(),
+  }),
+]);
+export const clearReview = {
+  reviewId: null,
+  reviewRequestedAt: null,
+  reviewedAt: null,
+  reviewedRevision: null,
+};
+export function canReview(
+  g: Grant & {
+    primary: boolean;
+    version: string;
+    reviewId: string | null;
+    reviewedAt: Date | null;
+  },
+  command: z.infer<typeof reviewCommand>,
+  doctor: boolean,
+  revision: number,
+  now: Date,
+) {
+  if (!active(g, now) || g.temporary || !g.primary || command.version !== g.version)
+    return false;
+  if (command.action === 'request')
+    return !doctor && command.previous === g.reviewId && (!g.reviewId || !!g.reviewedAt);
+  return (
+    doctor &&
+    !g.reviewedAt &&
+    command.reviewId === g.reviewId &&
+    command.revision === revision
+  );
+}
+export function needsReview(contact: Contact) {
+  return !!contact.review && !contact.review.completed;
 }
