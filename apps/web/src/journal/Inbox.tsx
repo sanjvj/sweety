@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { inbox, groupNotices, notificationTitles, type Notice } from '@sweety/shared';
 import { Icon } from '../visuals.js';
-import { journalRequest, problem, useResource } from './client.js';
+import { displayDate, journalRequest, problem, useResource } from './client.js';
 import './inbox.css';
 
 export function Inbox({ open }: { open: (item: Notice) => void }) {
@@ -101,20 +101,34 @@ export function Inbox({ open }: { open: (item: Notice) => void }) {
                           item.read ? show(item) : void mark(item.id, item)
                         }
                       >
-                        <strong>{notificationTitles[item.kind]}</strong>
-                        <span>
-                          {item.name}
-                          {item.current && item.kind === 'pending'
-                            ? item.temporary
-                              ? ' · 24 hours from approval'
-                              : ' · Until revoked'
-                            : ''}
-                        </span>
-                        <small>
-                          {item.current && item.kind === 'pending'
-                            ? 'Review request ›'
-                            : 'View current access ›'}
-                        </small>
+                        {item.kind === 'reminder' ? (
+                          <>
+                            <strong>Daily check-in</strong>
+                            <span>
+                              Your log for {displayDate(item.date)} was incomplete at
+                              reminder time.
+                            </span>
+                            <small>View readings ›</small>
+                          </>
+                        ) : (
+                          <>
+                            {' '}
+                            <strong>{notificationTitles[item.kind]}</strong>
+                            <span>
+                              {item.name}
+                              {item.current && item.kind === 'pending'
+                                ? item.temporary
+                                  ? ' · 24 hours from approval'
+                                  : ' · Until revoked'
+                                : ''}
+                            </span>
+                            <small>
+                              {item.current && item.kind === 'pending'
+                                ? 'Review request ›'
+                                : 'View current access ›'}
+                            </small>
+                          </>
+                        )}{' '}
                       </button>
                       <footer>
                         <time dateTime={item.at}>

@@ -1,4 +1,5 @@
-import type { Notice } from '@sweety/shared';
+import { Reminders } from './Reminders.js';
+import type { CareNotice } from '@sweety/shared';
 import { Inbox } from './Inbox.js';
 import { Pagination } from './Pagination.js';
 import { Care } from './Care.js';
@@ -305,7 +306,7 @@ export function Journal({
   busy: boolean;
 }) {
   const [page, navigate] = useState<Page>('Summary');
-  const [target, setTarget] = useState<Notice>();
+  const [target, setTarget] = useState<CareNotice>();
   const [date, setDate] = useState('');
   const [draft, edit] = useState<Draft>();
   const [version, refresh] = useState(0);
@@ -373,6 +374,11 @@ export function Journal({
           <div className="tools">
             <Inbox
               open={(item) => {
+                if (item.kind === 'reminder') {
+                  setDate(item.date);
+                  navigate('Summary');
+                  return;
+                }
                 setTarget(item);
                 navigate('Care');
               }}
@@ -409,6 +415,7 @@ export function Journal({
             <h2>{name}</h2>
             <p>Patient ID · {code}</p>
             <Appearance settings />
+            <Reminders />
             {demo && <DemoSettings refresh={retry} />}
             <button onClick={logout} disabled={busy}>
               Sign out

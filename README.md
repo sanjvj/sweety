@@ -40,7 +40,7 @@ For a new installation replace both password placeholders in your own .env with 
 set -a
 source .env
 set +a
-docker compose up -d --wait postgres
+docker compose up -d --wait postgres redis
 pnpm db:migrate
 pnpm db:seed
 pnpm dev
@@ -48,7 +48,7 @@ pnpm dev
 
 Use an account authorized to run Docker. The web app is at [localhost:5173](http://localhost:5173/). The [liveness endpoint](http://localhost:3000/health) returns JSON. [Session lookup via Vite](http://localhost:5173/auth/me) returns JSON null while signed out. HTML at that URL indicates a proxy problem. Check that the API is running on port 3000 and restart Vite. Changing PORT alone does not change the proxy.
 
-To run processes separately, load the environment in each terminal, run `pnpm build:shared` once, then `pnpm --filter @sweety/api dev` and `pnpm --filter @sweety/web dev` in separate terminals. Restart after changes to API TypeScript or shared packages. Stop with Ctrl+C. `docker compose down` retains the database volume. The current Compose file starts only PostgreSQL. Changing the password variable later will not rotate an initialized database password.
+To run processes separately, load the environment in each terminal, run `pnpm build:shared` once, then `pnpm --filter @sweety/api dev` and `pnpm --filter @sweety/web dev` in separate terminals. Restart after changes to API TypeScript or shared packages. Stop with Ctrl+C. `docker compose down` retains the database volume. Compose starts PostgreSQL and Redis. Changing the password variable later will not rotate an initialized database password.
 
 ## Try the demo
 
@@ -65,6 +65,14 @@ In History, select a [page number](docs/screenshots/Pagination.png) or type a nu
 ### Notifications
 
 Open the [bell](docs/screenshots/Notifications.png) in either account. Select a request to review it in Care. Approval requires a separate action. Mark one or all visible notifications as read. Changes appear on opening the inbox, returning to the tab or within the next 15-second refresh. Re-running the demo seed resets notifications for the seeded pairs.
+
+### Daily reminders
+
+Start the worker in a second terminal from the project root with `pnpm worker`. It reads the same database configuration from .env. Redis listens on loopback at `REDIS_PORT` (default 56379). Use a separate Redis instance for each environment.
+
+Open **Me → [Daily reminder](docs/screenshots/Reminders.png)**. Reminders start disabled and default to 8 PM in the account timezone. Turn them on and pick a time. To demonstrate delivery, use a day with fewer than four entries and set the time to a minute ago. Wait for the next scan, then open the bell. Select **Daily check-in** to view that date.
+
+Delivery is in-app only. The worker checks at startup and approximately once a minute. If downtime delays a reminder, it can catch up during the same local day. PostgreSQL prevents duplicate delivery even when the time changes. Turning reminders off preserves existing notifications.
 
 ## Verification and collaboration
 

@@ -1,4 +1,4 @@
-import type { Notice } from '@sweety/shared';
+import type { CareNotice } from '@sweety/shared';
 import { Inbox } from './journal/Inbox.js';
 import { Care } from './journal/Care.js';
 import { demoEnabled } from '@sweety/shared';
@@ -80,7 +80,7 @@ function Field({
   );
 }
 function App() {
-  const [target, setTarget] = useState<Notice>();
+  const [target, setTarget] = useState<CareNotice>();
   const { data: showDemo } = useResource('/auth/demo', demoEnabled, 0);
   const [user, setUser] = useState<Viewer | null | undefined>();
   const [register, setRegister] = useState(false);
@@ -155,6 +155,7 @@ function App() {
             <div className="tools">
               <Inbox
                 open={(item) => {
+                  if (item.kind === 'reminder') return;
                   setTarget(item);
                 }}
               />

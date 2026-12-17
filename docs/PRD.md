@@ -23,7 +23,7 @@ This is an educational demonstration for synthetic information. Do not promise c
 
 ## 2. Delivery and evidence
 
-**Journal milestone.** Patients can now manage readings with optional notes and time, view a seven-day trend, filter paginated history and switch among all three reports. See [verification](TESTING.md) and [running screens](../README.md). Local demo entry, fixture controls and a doctor roster are implemented. Doctor requests, approval, revocation, primary selection and read-only reports now work locally. The care inbox covers requests, decisions, primary changes and expiry. Reminder and manual review events await their respective workflows. Hosted delivery remains open. The table preserves the original estimate and starting point.
+**Journal milestone.** Patients can now manage readings with optional notes and time, view a seven-day trend, filter paginated history and switch among all three reports. See [verification](TESTING.md) and [running screens](../README.md). Local demo entry, fixture controls and a doctor roster are implemented. Doctor requests, approval, revocation, primary selection and read-only reports now work locally. The care inbox covers requests, decisions, primary changes and expiry. Patient reminders are available through the local worker. Manual review events remain planned. Hosted delivery remains open. The table preserves the original estimate and starting point.
 
 Priority describes the agreement. Status describes the repository at [87ef5a3](https://github.com/sanjvj/sweety/tree/87ef5a3). A mockup, database migration or proposed API alone does not complete a feature.
 

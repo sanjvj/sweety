@@ -197,7 +197,10 @@ function Calendar({
     </>
   );
 }
-export function TimePicker(field: Field) {
+export function TimePicker({
+  required = false,
+  ...field
+}: Field & { required?: boolean }) {
   return (
     <Picker
       {...field}
@@ -206,6 +209,7 @@ export function TimePicker(field: Field) {
     >
       {(close) => (
         <Clock
+          required={required}
           value={field.value}
           save={(v) => {
             close();
@@ -216,7 +220,15 @@ export function TimePicker(field: Field) {
     </Picker>
   );
 }
-function Clock({ value, save }: { value: string; save: (v: string) => void }) {
+function Clock({
+  required,
+  value,
+  save,
+}: {
+  required: boolean;
+  value: string;
+  save: (v: string) => void;
+}) {
   const [time, setTime] = useState(value || new Date().toTimeString().slice(0, 5));
   const [hour, minute] = time.split(':');
   const ref = useRef<HTMLDivElement>(null);
@@ -253,9 +265,11 @@ function Clock({ value, save }: { value: string; save: (v: string) => void }) {
         ))}
       </div>
       <footer>
-        <button type="button" onClick={() => save('')}>
-          Clear
-        </button>
+        {!required && (
+          <button type="button" onClick={() => save('')}>
+            Clear
+          </button>
+        )}
         <button type="button" onClick={() => save(time)}>
           Set {time}
         </button>

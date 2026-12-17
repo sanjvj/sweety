@@ -517,3 +517,37 @@
 .trend details[open] summary svg {
   transform: rotate(180deg);
 }
+.reminders {
+  margin-block: 22px;
+  padding-block: 16px;
+  border-block: 1px solid var(--color-rule);
+}
+.reminders p {
+  margin: 8px 0 12px;
+  max-width: 55ch;
+}
+.reminders [role='switch'] {
+  width: 54px;
+  border-radius: 22px;
+  background: var(--color-muted);
+  padding: 4px;
+  background-clip: content-box;
+  border-block: 3px solid transparent;
+}
+.reminders [role='switch'] span {
+  display: block;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--color-paper);
+  margin: 4px;
+}
+.reminders [role='switch'][aria-checked='true'] {
+  background-color: var(--color-primary);
+}
+.reminders [role='switch'][aria-checked='true'] span {
+  margin-left: auto;
+}
+.reminders fieldset header {
+  min-height: 44px;
+}

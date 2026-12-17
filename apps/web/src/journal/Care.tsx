@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
   careList,
   slotLabels,
-  type Notice,
+  type CareNotice,
   type Action,
   type Contact,
 } from '@sweety/shared';
@@ -27,7 +27,7 @@ export function Care({
   code,
   target,
 }: {
-  target: Notice | undefined;
+  target: CareNotice | undefined;
   doctor?: boolean;
   code?: string;
 }) {
