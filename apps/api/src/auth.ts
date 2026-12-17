@@ -1,3 +1,4 @@
+import { recovery, delivery } from './recovery.js';
 import { changeSamples } from './demo.js';
 import { demoAction, demoLogin, demoResult, demoRoster } from '@sweety/shared';
 import { createHash, randomBytes } from 'node:crypto';
@@ -20,7 +21,7 @@ const cookieOptions = {
   secure: process.env.NODE_ENV === 'production',
   path: '/',
 };
-export function auth(db: PrismaClient): express.Router {
+export function auth(db: PrismaClient, deliver = delivery()): express.Router {
   const router = express.Router();
   router.use((_req, res, next) => {
     res.set('Cache-Control', 'no-store');
@@ -33,16 +34,29 @@ export function auth(db: PrismaClient): express.Router {
     }
     next();
   });
-  async function signIn(id: string, res: express.Response) {
+  router.use(recovery(db, deliver));
+  async function signIn(id: string, res: express.Response, expectedHash?: string) {
     const token = randomBytes(32).toString('hex');
-    const row = await db.session.create({
-      data: {
-        digest: hash(token),
-        userId: id,
-        expiresAt: new Date(Date.now() + lifetime),
-      },
-      select: { user: { select: profile } },
+    const row = await db.$transaction(async (tx) => {
+      if (expectedHash) {
+        const locked = await tx.$queryRaw<
+          { id: string }[]
+        >`SELECT id FROM "User" WHERE id=${id}::uuid AND "passwordHash"=${expectedHash} FOR UPDATE`;
+        if (!locked.length) return null;
+      }
+      return tx.session.create({
+        data: {
+          digest: hash(token),
+          userId: id,
+          expiresAt: new Date(Date.now() + lifetime),
+        },
+        select: { user: { select: profile } },
+      });
     });
+    if (!row) {
+      res.status(401).json({ message: 'Password changed. Sign in again.' });
+      return;
+    }
     res
       .cookie('sweety', token, { ...cookieOptions, maxAge: lifetime })
       .json(viewer.parse(row.user));
@@ -89,7 +103,7 @@ export function auth(db: PrismaClient): express.Router {
       res.status(401).json({ message: 'Incorrect email or password.' });
       return;
     }
-    await signIn(user.id, res);
+    await signIn(user.id, res, user.passwordHash);
   });
   router.get('/me', async (req, res) => {
     const row = await db.session.findFirst({
