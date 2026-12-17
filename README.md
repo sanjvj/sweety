@@ -2,7 +2,7 @@
 
 Sweety is a blood glucose journal for four daily slots. The V1 product lets patients maintain their history and choose which doctors can review it. This educational project is for synthetic information only. It does not provide medical advice or emergency monitoring.
 
-**Current implementation · 17 Dec 2026.** Registration, login, session restoration and logout work against local PostgreSQL. Patients can add, edit and delete their readings, filter paginated history and review daily, month-to-date and previous-month reports. Patients manage access in Care. Approved doctors can search their patients and open read-only reports. Both roles have a care notification inbox. Hosting remains planned.
+**Current implementation · 17 Dec 2026.** Registration, login, session restoration and logout work against local PostgreSQL. Patients can add, edit and delete their readings, filter paginated history and review daily, month-to-date and previous-month reports. Patients manage access in Care. Approved doctors can search their patients and open read-only reports. Both roles have a care notification inbox. The [hosting runbook](docs/DEPLOYMENT.md) covers provider setup and automated releases.
 
 **Running application** · [Desktop summary](docs/screenshots/Desktop.png) · [Mobile summary](docs/screenshots/Mobile.png) · [Add reading](docs/screenshots/Add.png) · [Monthly trend](docs/screenshots/Reports.png)
 
@@ -103,7 +103,7 @@ Summary opens with the [selected day](docs/screenshots/Day-trend.png). Switch to
 
 In Reports, select Month to date or Previous month to see the [recording calendar](docs/screenshots/Analytics.png). Each shade represents a count from zero to four. Select a day to open its readings. The consistency ring counts completed days from the earlier of registration or the first recorded date. Backdating or deleting the earliest reading can change that denominator. Today appears separately.
 
-Average changes compare the preceding day, the same elapsed dates of the prior month capped at its last date, or the full month before the reported month. The percentage uses unrounded averages.
+The [average comparison card](docs/screenshots/Comparison.png) shows the report dates and average first, then the comparison dates and their own average. Average changes compare the preceding day, the same elapsed dates of the prior month capped at its last date, or the full month before the reported month. The percentage uses unrounded averages.
 
 Choose **Print / Save as PDF** and select Save as PDF in the browser. The A4 report includes the patient name, dates, statistics, reading history and a chart. Daily charts show values by slot. Longer periods print every recorded value in slot order regardless of the on-screen filter. Notes are excluded by default and the choice resets when you switch reports. Select **Include notes** before printing to share them. [View a sample monthly PDF with fictional data](docs/screenshots/Monthly-report.pdf). The browser generates the document locally.
 

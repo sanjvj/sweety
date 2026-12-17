@@ -126,7 +126,7 @@ flowchart LR
   PR --> Tests[Locked install and disposable PostgreSQL]
   Tests --> Checks[Lint types tests build]
   Checks -.-> Dev[Trusted development deployment]
-  Dev -.-> Preview[Firebase preview and smoke tests]
+  Dev -.-> Preview[Shared Render dev URL and smoke tests]
   Checks --> Review[Review and merge]
   Preview -.-> Review
   Review --> Main[Verify main]
@@ -139,12 +139,14 @@ flowchart LR
 |---|---|---|
 | Local | Node processes, Vite proxy, PostgreSQL 16 Compose volume. Target adds API, web, Redis and worker services for one-command setup. | Partial |
 | CI | Ubuntu runner, Node 22, pnpm lockfile, fresh PostgreSQL password and Compose database. Generate and deploy migrations, lint, typecheck, Vitest including integration, build. | Implemented in [ci.yml](../.github/workflows/ci.yml) |
-| Development | Firebase Hosting PR channels, separate development API, database, queue and configuration. Serialize shared development API updates. Include tested commit in the PR so a later deployment cannot be mistaken for an earlier build. | Planned |
-| Production demo | Stable Firebase Hosting URL, production-specific services, migration gate and post-deploy checks. Only explicitly isolated synthetic examples. | Planned |
+| Development | Shared Render dev service with a separate Neon project and private Redis. Verify the tested SHA at /release. | Automation prepared, credentials required |
+| Production demo | Separate Render service and Neon project. Main-only release after checks. | Automation prepared, credentials required |
 
 Use short-lived feature branches and conventional commits. Run checks on PRs and pushes to main. Only trusted workflows may deploy. The target is an automatic development preview after successful PR checks and an automatic live release after successful main checks. Keep a failed release off the live frontend. Record commit, migration and previous working artifact. Revert application artifacts only when compatible with the migrated schema. Prefer additive migrations and forward repair. Test restoration separately before any destructive migration.
 
-### Deployment decisions still requiring evidence
+### Earlier hosting investigation
+
+The [Render and Neon runbook](DEPLOYMENT.md) supersedes the original Firebase proposal below. Verify the live provider setup separately.
 
 - Firebase Hosting on Spark is the selected static host. Hosting URLs can still use real backend resources. Confirm each preview is pointed at development only. See [Firebase preview behavior](https://firebase.google.com/docs/hosting/github-integration).
 - Render, Neon and Upstash are candidates for API, PostgreSQL and Redis. Verify current quotas, geographic availability, cold starts, connection limits, TLS, queue command consumption, eviction policy and total cost before provisioning. The budget is ₹0. Do not enable billing to make a proposed topology work.

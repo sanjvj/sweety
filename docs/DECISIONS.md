@@ -86,3 +86,9 @@ Use one multi-stage Dockerfile with a shared Node build for the API, migrations 
 The dependency audit flagged transitive dependencies in Prisma configuration, BullMQ and Vitest. Update Vitest to 4.1.12 and override only the affected parent edges for effect, deepmerge-ts and semver. Moving the entire database stack to another major version would expand the migration scope. The deepmerge-ts override crosses a major version, so keep Prisma generation, migrations and the database tests in the release gate. Remove each override when upstream dependencies resolve patched versions.
 
 Use same-origin browser writes and private proxy addresses. The fixed-window limiter has no Redis availability requirement. It is deliberately process-local and does not provide a distributed quota. See [security review](SECURITY.md) for limitations and hosted configuration.
+
+### 2026-12-17 · Same-origin hosting and comparison labels
+
+Serve the built web app and API from each Render service with separate Neon projects. This avoids cross-site session cookies on unrelated hosting domains. Two isolated local Redis processes provide best-effort queues without requiring two hosted Redis subscriptions. The tradeoff is service sleep and ephemeral queue state. See the [deployment runbook](DEPLOYMENT.md).
+
+The previous-month report uses the entire preceding calendar month. Its comparison uses the full month before that. Show both ranges alongside their own averages so the comparison date cannot be mistaken for the reporting period.
