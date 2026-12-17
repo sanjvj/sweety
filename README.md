@@ -82,7 +82,7 @@ In Reports, select Month to date or Previous month to see the [recording calenda
 
 Average changes compare the preceding day, the same elapsed dates of the prior month capped at its last date, or the full month before the reported month. The percentage uses unrounded averages.
 
-Choose **Print / Save as PDF** and select Save as PDF in the browser. The A4 report includes the patient name, dates, statistics, monthly chart and reading history. Select Include notes to include notes in the export. The browser generates the document locally.
+Choose **Print / Save as PDF** and select Save as PDF in the browser. The A4 report includes the patient name, dates, statistics, reading history and a chart. Daily charts show values by slot. Longer periods show daily averages regardless of the on-screen filter. Notes are excluded by default and the choice resets when you switch reports. Select **Include notes** before printing to share them. [View a sample monthly PDF with fictional data](docs/screenshots/Monthly-report.pdf). The browser generates the document locally.
 
 ### Report caching
 

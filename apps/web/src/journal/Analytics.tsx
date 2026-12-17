@@ -1,12 +1,6 @@
-import React, { useState } from 'react';
-import {
-  comparisonRange,
-  periods,
-  reportView,
-  slotLabels,
-  type Report,
-} from '@sweety/shared';
-import { displayDate, displayTime } from './client.js';
+import React from 'react';
+import { comparisonRange, reportView, slotLabels, type Report } from '@sweety/shared';
+import { displayDate } from './client.js';
 import { Icon } from '../visuals.js';
 import './analytics.css';
 
@@ -130,55 +124,5 @@ export function Analytics({
         ))}
       </section>
     </div>
-  );
-}
-export function Export({ report: r, name }: { report: Report; name: string }) {
-  const [notes, include] = useState(false);
-  return (
-    <>
-      <div className="export-controls">
-        <label>
-          <input
-            type="checkbox"
-            checked={notes}
-            onChange={(e) => include(e.target.checked)}
-          />{' '}
-          Include notes
-        </label>
-        <button onClick={() => window.print()}>Print / Save as PDF</button>
-      </div>
-      <section className="print-heading">
-        <h1>Sweety · Glucose report</h1>
-        <h2>{name}</h2>
-        <p>
-          {periods[r.period]} · Generated{' '}
-          {new Date().toLocaleDateString('en-GB', { dateStyle: 'long' })}
-        </p>
-        <p>For record keeping only. This report does not provide medical advice.</p>
-      </section>
-      <table className="print-log">
-        <caption>Reading history</caption>
-        <thead>
-          <tr>
-            <th>Date</th>
-            <th>Time slot</th>
-            <th>Time</th>
-            <th>mg/dL</th>
-            {notes && <th>Notes</th>}
-          </tr>
-        </thead>
-        <tbody>
-          {r.readings.map((entry) => (
-            <tr key={entry.id}>
-              <td>{displayDate(entry.date)}</td>
-              <td>{slotLabels[entry.slot]}</td>
-              <td>{entry.time ? displayTime(entry.time) : '—'}</td>
-              <td>{entry.value}</td>
-              {notes && <td>{entry.note}</td>}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </>
   );
 }

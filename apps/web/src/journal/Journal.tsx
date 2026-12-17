@@ -1,4 +1,5 @@
-import { Analytics, Export } from './Analytics.js';
+import { Export } from './Export.js';
+import { Analytics } from './Analytics.js';
 import { Reminders } from './Reminders.js';
 import type { CareNotice } from '@sweety/shared';
 import { Inbox } from './Inbox.js';
@@ -185,7 +186,9 @@ export function Reports({
         <Waiting error={error} retry={retry} />
       ) : (
         <>
-          {data.count > 0 && <Export report={data} name={name} />}
+          {data.count > 0 && (
+            <Export key={endpoint + period + date} report={data} name={name} />
+          )}
           <p className="period">
             {displayDate(data.start)}
             {data.end !== data.start ? ' – ' + displayDate(data.end) : ''}

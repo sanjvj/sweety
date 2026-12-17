@@ -93,3 +93,9 @@ Each test can contain multiple assertions. The database and HTTP suites require 
 Use separate patient and doctor demo sessions. Check that only the primary connection offers Request review. Send one request and refresh Patients. Verify the badge, queue ordering, trend and report access. Mark reviewed once and verify the patient inbox. Edit a reading and check that Care reports a change since review. Switch primary doctors during a second request and confirm the old request can no longer be completed.
 
 Shared tests cover role, expiry, duplicate and same-slot comparison rules. The database-backed demo test checks stale revision rejection, notification delivery, replay protection and reassignment. In Summary confirm that the guide and individual-target note appear together, including on a narrow screen.
+
+### PDF report checks
+
+Run the export component tests with `pnpm test`. For print layout, open both demo roles in separate sessions, send a review request and open that patient in the doctor portal. Save daily, month-to-date and previous-month PDFs from Reports. Compare the name, dates, four statistics and row count with the screen. Check that only the selected report appears, even when the doctor’s seven-day trend is open. Confirm that dark mode produces dark text on white paper. Check the repeated patient and period headings on subsequent pages.
+
+Enable notes on a report containing sample notes and confirm they print. Change periods and verify that notes are excluded again. Use synthetic data for saved examples.

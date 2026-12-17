@@ -111,6 +111,7 @@
   border-radius: 14px;
 }
 .print-heading,
+.print-chart,
 .print-log {
   display: none;
 }
@@ -143,7 +144,7 @@
   margin: 15mm;
 }
 @media print {
-  :root[data-theme] {
+  html:root[data-theme] {
     color-scheme: light;
     --color-ink: #111;
     --color-muted: #333;
@@ -160,7 +161,7 @@
   .journal:has(.print-log) aside,
   .journal
     main:has(.print-log)
-    > :not(.print-heading, .period, .stats, .trend, .print-log),
+    > :not(.print-heading, .period, .stats, .print-chart, .print-log),
   .journal main:has(.print-log) .trend :is(details, button, dialog) {
     display: none !important;
   }
@@ -169,6 +170,28 @@
     flex-direction: column;
     padding: 0;
     gap: 10px;
+  }
+  .print-chart {
+    display: block;
+    order: 4;
+    break-inside: avoid;
+  }
+  .slot-bar {
+    display: grid;
+    grid-template-columns: 42mm 1fr 12mm;
+    gap: 3mm;
+    align-items: center;
+    margin-top: 2mm;
+    font-size: 10pt;
+  }
+  .slot-bar svg {
+    width: 100%;
+    height: 4mm;
+    fill: var(--color-highlight);
+  }
+  .print-context th {
+    overflow-wrap: anywhere;
+    color: var(--color-muted);
   }
   .print-heading {
     display: block;
@@ -209,6 +232,9 @@
     border-bottom: 1px solid var(--color-rule);
     padding: 6px;
     white-space: nowrap;
+  }
+  .print-log .print-context th {
+    white-space: normal;
   }
   .print-log td:nth-child(5) {
     white-space: pre-wrap;
