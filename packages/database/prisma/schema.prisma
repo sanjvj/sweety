@@ -38,6 +38,8 @@ model User {
 }
 
 model Patient {
+  reminderEnabled Boolean @default(false)
+  reminderTime String @default("20:00")
   id             String        @id @db.Uuid
   user           User          @relation(fields: [id], references: [id])
   code           String        @unique
@@ -101,13 +103,15 @@ model Notification {
   recipientId String      @db.Uuid
   recipient   User        @relation(fields: [recipientId], references: [id], onDelete: Cascade)
   patientId   String      @db.Uuid
-  doctorId    String      @db.Uuid
-  grant       AccessGrant @relation(fields: [patientId, doctorId], references: [patientId, doctorId], onDelete: Cascade)
+  doctorId    String?      @db.Uuid
+  grant       AccessGrant? @relation(fields: [patientId, doctorId], references: [patientId, doctorId], onDelete: Cascade)
   version     String      @db.Uuid
   kind        String
   visibleAt   DateTime    @default(now()) @db.Timestamptz
   readAt      DateTime?   @db.Timestamptz
 
+  reminderDate DateTime? @db.Date
+  @@unique([patientId, reminderDate])
   @@unique([recipientId, version, kind])
   @@index([recipientId, visibleAt])
 }

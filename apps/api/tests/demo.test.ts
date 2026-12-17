@@ -55,6 +55,16 @@ it.skipIf(process.env.SWEETY_DB_TEST !== '1')(
       expect((await notices(doctor)).some((n) => n.kind === 'expired')).toBe(false);
       expect(await mark(doctor, { all: true })).toBe(204);
       expect((await notices(doctor)).every((n) => n.read)).toBe(true);
+      const settings = { reminderEnabled: true, reminderTime: '19:30' };
+      expect((await call('/care/reminder', doctor, settings)).status).toBe(403);
+      expect(
+        (await call('/care/reminder', patient, { ...settings, patientId: 'other' }))
+          .status,
+      ).toBe(400);
+      expect((await call('/care/reminder', patient, settings)).status).toBe(204);
+      expect(await (await call('/care/reminder', patient)).json()).toMatchObject(
+        settings,
+      );
       const roster = async () =>
         demoRoster.parse(await (await call('/auth/demo/patients', doctor)).json());
       expect(await roster()).toHaveLength(2);
@@ -126,9 +136,9 @@ it.skipIf(process.env.SWEETY_DB_TEST !== '1')(
       expect(await perform(patient, await incoming(), 'approve')).toBe(204);
       expect((await call(report, doctor)).status).toBe(200);
       expect((await call('/readings', doctor)).status).toBe(403);
-      expect(
-        (await notices(patient)).find((n) => n.id === requestNotice.id)?.current,
-      ).toBe(false);
+      expect(await notices(patient)).toContainEqual(
+        expect.objectContaining({ id: requestNotice.id, current: false }),
+      );
       expect((await notices(patient)).some((n) => n.kind === 'cancelled')).toBe(true);
       expect((await notices(doctor)).some((n) => n.kind === 'revoked')).toBe(true);
       expect((await notices(doctor)).some((n) => n.kind === 'approved' && !n.read)).toBe(

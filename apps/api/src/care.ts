@@ -1,5 +1,5 @@
 import { notifyCare } from './inbox.js';
-import { inbox, markRead } from '@sweety/shared';
+import { inbox, markRead, reminderProfile, reminderSettings } from '@sweety/shared';
 import express from 'express';
 import { randomUUID } from 'node:crypto';
 import type { PrismaClient } from '@sweety/database';
@@ -26,12 +26,39 @@ export function care(db: PrismaClient): express.Router {
     const session = await db.session.findFirst({
       where: { digest: digest(req), expiresAt: { gt: new Date() } },
       select: {
-        user: { select: { id: true, demoKey: true, doctor: true, patient: true } },
+        user: {
+          select: {
+            id: true,
+            timezone: true,
+            demoKey: true,
+            doctor: true,
+            patient: true,
+          },
+        },
       },
     });
     if (!session) return fail(401, 'Sign in again.');
     const { id, doctor, patient, demoKey } = session.user;
     if (Boolean(doctor) === Boolean(patient)) return fail(403, 'Invalid account.');
+    if (req.path === '/reminder') {
+      if (!patient) return fail(403, 'Patient account required.');
+      if (req.method === 'GET') {
+        res.json(
+          reminderProfile.parse({
+            reminderEnabled: patient.reminderEnabled,
+            reminderTime: patient.reminderTime,
+            timezone: session.user.timezone,
+          }),
+        );
+        return;
+      }
+      const input = reminderSettings.safeParse(req.body);
+      if (req.method !== 'POST' || !req.is('application/json') || !input.success)
+        return fail(400, 'Choose a valid daily time.');
+      await db.patient.update({ where: { id }, data: input.data });
+      res.status(204).end();
+      return;
+    }
     if (req.path === '/notifications') {
       const now = new Date();
       const where = { recipientId: id, visibleAt: { lte: now } };
@@ -56,6 +83,14 @@ export function care(db: PrismaClient): express.Router {
           inbox.parse(
             rows.map((row) => {
               const g = row.grant;
+              if (!g)
+                return {
+                  id: row.id,
+                  kind: row.kind,
+                  at: row.visibleAt.toISOString(),
+                  read: !!row.readAt,
+                  date: row.reminderDate?.toISOString().slice(0, 10),
+                };
               const valid = active(g, now);
               return {
                 id: row.id,

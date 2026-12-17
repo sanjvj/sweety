@@ -60,3 +60,7 @@ System fonts changed heading shapes and character widths on Linux. Use local Lat
 ### 17 Dec 2026 · GitHub Actions runtime
 
 GitHub reported that the v4 actions relied on its automatic migration from Node 20. Use Node 24 runners for [checkout](https://github.com/actions/checkout/blob/v7.0.1/action.yml), [Node setup](https://github.com/actions/setup-node/blob/v7.2.0/action.yml) and [pnpm setup](https://github.com/pnpm/action-setup/blob/v6.1.1/action.yml). The application verification runtime remains Node 22. Pinning releases requires deliberate upgrades and avoids depending on the temporary runner fallback.
+
+### 17 Dec 2026 · Daily reminder delivery
+
+Added the assignment's BullMQ 5 dependency to the worker and Redis 7 to Compose. The scanner runs inside the worker process. A separate cron service would add deployment work and per-user repeat schedules would need reconciliation after timezone and preference changes. One minute scans are simple for this dataset. At larger scale, index the next due time and process batches. The worker sends only a patient UUID and calendar day through the queue. PostgreSQL is the final duplicate check. See [BullMQ job IDs](https://docs.bullmq.io/guide/jobs/job-ids) and [connection configuration](https://docs.bullmq.io/guide/connections).

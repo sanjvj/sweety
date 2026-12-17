@@ -14,19 +14,29 @@ function notificationTitlesKeys() {
   return Object.keys(notificationTitles) as (keyof typeof notificationTitles)[];
 }
 export const inbox = z.array(
-  z.strictObject({
-    id: z.uuid(),
-    version: z.uuid(),
-    contactId: z.uuid(),
-    name: z.string(),
-    kind: notificationKind,
-    at: z.iso.datetime(),
-    read: z.boolean(),
-    temporary: z.boolean(),
-    current: z.boolean(),
-  }),
+  z.union([
+    z.strictObject({
+      kind: z.literal('reminder'),
+      id: z.uuid(),
+      date: z.iso.date(),
+      read: z.boolean(),
+      at: z.iso.datetime(),
+    }),
+    z.strictObject({
+      id: z.uuid(),
+      version: z.uuid(),
+      contactId: z.uuid(),
+      name: z.string(),
+      kind: notificationKind,
+      at: z.iso.datetime(),
+      read: z.boolean(),
+      temporary: z.boolean(),
+      current: z.boolean(),
+    }),
+  ]),
 );
 export type Notice = z.infer<typeof inbox>[number];
+export type CareNotice = Exclude<Notice, { kind: 'reminder' }>;
 export const markRead = z.union([
   z.strictObject({ id: z.uuid() }),
   z.strictObject({ all: z.literal(true) }),
