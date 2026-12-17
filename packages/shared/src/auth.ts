@@ -27,6 +27,7 @@ export const registerInput = loginInput
     message: 'Passwords must match.',
   });
 export const viewer = z.strictObject({
+  demoKey: z.string().nullable(),
   name: z.string(),
   patient: z.strictObject({ code: z.string() }).nullable(),
   doctor: z.strictObject({ id: z.uuid() }).nullable(),

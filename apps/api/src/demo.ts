@@ -1,0 +1,90 @@
+import { randomUUID } from 'node:crypto';
+import bcrypt from 'bcrypt';
+import type { Prisma, PrismaClient } from '@sweety/database';
+import { localDay, samples } from '@sweety/shared';
+
+export async function changeSamples(
+  tx: Prisma.TransactionClient,
+  patientId: string,
+  action: 'load' | 'clear',
+  variant = 0,
+) {
+  const patient = await tx.patient.update({
+    where: { id: patientId, user: { demoKey: { not: null } } },
+    data: { reportRevision: { increment: 1 } },
+    select: { user: { select: { timezone: true } } },
+  });
+  if (action === 'clear')
+    return tx.reading.deleteMany({ where: { patientId, fixture: true } });
+  return tx.reading.createMany({
+    skipDuplicates: true,
+    data: samples(localDay(patient.user.timezone), variant).map((row) => ({
+      ...row,
+      patientId,
+      fixture: true,
+      date: new Date(row.date),
+      time: new Date('1970-01-01T' + row.time + ':00Z'),
+    })),
+  });
+}
+
+export async function seedDemo(db: PrismaClient) {
+  if (process.env.NODE_ENV === 'production')
+    throw new Error('Use a separate local review database.');
+  const passwordHash = await bcrypt.hash(randomUUID(), 12);
+  return db.$transaction(async (tx) => {
+    async function create(demoKey: string, name: string, doctor = false) {
+      const code = randomUUID().replaceAll('-', '').toUpperCase();
+      const user = await tx.user.upsert({
+        where: { demoKey },
+        update: {},
+        create: {
+          demoKey,
+          name,
+          email: randomUUID() + '@example.invalid',
+          passwordHash,
+          timezone: 'Asia/Kolkata',
+          ...(doctor
+            ? { doctor: { create: {} } }
+            : {
+                patient: {
+                  create: { code: 'SW-' + code.slice(0, 6) + '-' + code.slice(6, 12) },
+                },
+              }),
+        },
+        select: { id: true },
+      });
+      return user.id;
+    }
+    const patient = await create('patient', 'Asha Kumar');
+    const second = await create('temporary', 'Ravi Das');
+    const pending = await create('pending', 'Mira Rao');
+    const doctor = await create('doctor', 'Dr Ananya Sen', true);
+    const other = await create('consultant', 'Dr Dev Shah', true);
+    const approvedAt = new Date();
+    for (const [patientId, doctorId, kind] of [
+      [patient, doctor, 'primary'],
+      [second, doctor, 'temporary'],
+      [pending, doctor, 'pending'],
+      [patient, other, 'pending'],
+    ] as const) {
+      const temporary = kind === 'temporary';
+      const data = {
+        temporary,
+        primary: kind === 'primary',
+        status: kind === 'pending' ? ('pending' as const) : ('approved' as const),
+        approvedAt: kind === 'pending' ? null : approvedAt,
+        expiresAt: temporary ? new Date(approvedAt.getTime() + 86400000) : null,
+      };
+      await tx.accessGrant.upsert({
+        where: { patientId_doctorId: { patientId, doctorId } },
+        create: { patientId, doctorId, ...data },
+        update: { ...data, revokedAt: null },
+      });
+    }
+    let count = 0;
+    for (const [i, id] of [patient, second, pending].entries())
+      count += (await changeSamples(tx, id, 'load', i)).count;
+    return count;
+  });
+}

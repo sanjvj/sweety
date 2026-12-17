@@ -24,6 +24,7 @@ enum AccessStatus {
 }
 
 model User {
+  demoKey      String?   @unique
   id           String    @id @default(uuid()) @db.Uuid
   name         String
   email        String    @unique
@@ -51,6 +52,7 @@ model Doctor {
 }
 
 model Reading {
+  fixture   Boolean  @default(false)
   id        String    @id @default(uuid()) @db.Uuid
   patientId String    @db.Uuid
   patient   Patient   @relation(fields: [patientId], references: [id])

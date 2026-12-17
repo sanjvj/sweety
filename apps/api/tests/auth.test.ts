@@ -35,6 +35,15 @@ it.skipIf(process.env.SWEETY_DB_TEST !== '1')(
       const patient = viewer.parse(await created.json());
       expect(patient.patient?.code).toMatch(/^SW-/);
       expect(patient.doctor).toBeNull();
+      expect(
+        (
+          await call(
+            'demo/readings',
+            { action: 'clear' },
+            created.headers.get('set-cookie')?.split(';')[0],
+          )
+        ).status,
+      ).toBe(403);
       expect((await call('register', input)).status).toBe(409);
       expect((await call('login', { ...account, password: 'incorrect' })).status).toBe(
         401,

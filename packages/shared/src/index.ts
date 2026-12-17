@@ -1,3 +1,4 @@
+export * from './demo.js';
 export * from './auth.js';
 export * from './reading.js';
 export * from './journal.js';
