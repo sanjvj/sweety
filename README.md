@@ -2,7 +2,7 @@
 
 Sweety is a blood glucose journal for four daily slots. The V1 product lets patients maintain their history and choose which doctors can review it. This educational project is for synthetic information only. It does not provide medical advice or emergency monitoring.
 
-**Current implementation · 17 Dec 2026.** Registration, login, session restoration and logout work against local PostgreSQL. Patients can add, edit and delete their readings, filter paginated history and review daily, month-to-date and previous-month reports. Patients manage access in Care. Approved doctors can search their patients and open read-only reports. Notifications and hosting remain planned.
+**Current implementation · 17 Dec 2026.** Registration, login, session restoration and logout work against local PostgreSQL. Patients can add, edit and delete their readings, filter paginated history and review daily, month-to-date and previous-month reports. Patients manage access in Care. Approved doctors can search their patients and open read-only reports. Both roles have a care notification inbox. Hosting remains planned.
 
 **Running application** · [Desktop summary](docs/screenshots/Desktop.png) · [Mobile summary](docs/screenshots/Mobile.png) · [Add reading](docs/screenshots/Add.png) · [Monthly trend](docs/screenshots/Reports.png)
 
@@ -61,6 +61,10 @@ Choose **Patient demo** on the sign-in page. Compare Summary, History and Report
 Open [Care](docs/screenshots/Care.png) for the patient ID, pending requests and connected doctors. Use **Doctor demo** in a separate browser profile to search assigned patients and view daily notes and monthly trends. To try a fresh request for Asha, first revoke Dr Ananya Sen in Care. Enter Asha’s ID in the doctor portal, choose ongoing or 24-hour access and send. Approve on the patient side, then refresh the doctor list. Demo doctors can request access only to demo patients.
 
 In History, select a [page number](docs/screenshots/Pagination.png) or type a number into Go to page and press Enter. Applying or clearing filters returns to page one.
+
+### Notifications
+
+Open the [bell](docs/screenshots/Notifications.png) in either account. Select a request to review it in Care. Approval requires a separate action. Mark one or all visible notifications as read. Changes appear on opening the inbox, returning to the tab or within the next 15-second refresh. Re-running the demo seed resets notifications for the seeded pairs.
 
 ## Verification and collaboration
 

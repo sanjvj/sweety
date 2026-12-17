@@ -1,3 +1,5 @@
+import type { Notice } from '@sweety/shared';
+import { Inbox } from './journal/Inbox.js';
 import { Care } from './journal/Care.js';
 import { demoEnabled } from '@sweety/shared';
 import { useResource } from './journal/client.js';
@@ -78,6 +80,7 @@ function Field({
   );
 }
 function App() {
+  const [target, setTarget] = useState<Notice>();
   const { data: showDemo } = useResource('/auth/demo', demoEnabled, 0);
   const [user, setUser] = useState<Viewer | null | undefined>();
   const [register, setRegister] = useState(false);
@@ -87,6 +90,7 @@ function App() {
     setBusy(true);
     setError('');
     try {
+      setTarget(undefined);
       setUser(await request(path, body));
     } catch (e) {
       setError(
@@ -149,6 +153,11 @@ function App() {
           <header>
             <Brand />
             <div className="tools">
+              <Inbox
+                open={(item) => {
+                  setTarget(item);
+                }}
+              />
               <Appearance />
               <button disabled={busy} onClick={() => void send('logout', {})}>
                 Sign out
@@ -159,7 +168,7 @@ function App() {
           <p>
             {user.name} {user.demoKey ? '· Doctor demo' : ''}
           </p>
-          <Care doctor />
+          <Care key={target?.id} target={target} doctor />
         </main>
       </div>
     );

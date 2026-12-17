@@ -1,3 +1,5 @@
+import type { Notice } from '@sweety/shared';
+import { Inbox } from './Inbox.js';
 import { Pagination } from './Pagination.js';
 import { Care } from './Care.js';
 import { DemoSettings } from '../Demo.js';
@@ -303,6 +305,7 @@ export function Journal({
   busy: boolean;
 }) {
   const [page, navigate] = useState<Page>('Summary');
+  const [target, setTarget] = useState<Notice>();
   const [date, setDate] = useState('');
   const [draft, edit] = useState<Draft>();
   const [version, refresh] = useState(0);
@@ -339,7 +342,10 @@ export function Journal({
             <button
               key={p}
               aria-current={page === p ? 'page' : undefined}
-              onClick={() => navigate(p)}
+              onClick={() => {
+                setTarget(undefined);
+                navigate(p);
+              }}
             >
               <Icon name={p === 'Me' ? 'person' : p === 'Care' ? 'doctor' : p} />
               {p}
@@ -365,6 +371,12 @@ export function Journal({
             </h1>
           </div>
           <div className="tools">
+            <Inbox
+              open={(item) => {
+                setTarget(item);
+                navigate('Care');
+              }}
+            />
             <Appearance />
             <button
               className="avatar"
@@ -391,7 +403,7 @@ export function Journal({
           <p className="demo-banner">Shared patient demo · Use fictional data only</p>
         )}
         {page === 'Care' ? (
-          <Care code={code} />
+          <Care key={target?.id} target={target} code={code} />
         ) : page === 'Me' ? (
           <section className="paper">
             <h2>{name}</h2>

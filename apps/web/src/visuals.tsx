@@ -1,6 +1,7 @@
 import React from 'react';
 
 const paths = {
+  bell: 'M5 10a7 7 0 0 1 14 0v3l2 4H3l2-4zM10 20a2.4 2.4 0 0 0 4 0M12 2v1',
   calendar: 'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2',
   down: 'M6 9l6 6 6-6',
   check: 'M4 12l5 5L20 6',

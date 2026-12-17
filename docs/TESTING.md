@@ -33,6 +33,7 @@ For the full suite use a disposable database. The following Bash subshell expect
 
 | Suite | Tests | What it proves |
 |---|---:|---|
+| [Inbox](../packages/shared/tests/inbox.test.ts) | 2 | Day grouping across local midnight and explicit read actions. The demo HTTP test also checks recipient isolation, read state, stale requests and expiry cancellation. |
 | [Consent and pagination](../packages/shared/tests/care.test.ts) | 3 | Role checks, expiry at exactly 24 hours and page windows |
 | [Demo samples](../packages/shared/tests/demo.test.ts) | 1 | Valid slots, gaps, leap day and reproducible data |
 | [Demo access](../apps/api/tests/demo.test.ts) | 1 | Repeated seeding, approved roster, role checks and preserving edits, stale approvals, primary transfer and revoked report access |

@@ -1,5 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { careList, slotLabels, type Action, type Contact } from '@sweety/shared';
+import {
+  careList,
+  slotLabels,
+  type Notice,
+  type Action,
+  type Contact,
+} from '@sweety/shared';
 import { displayDate, problem, journalRequest, useResource } from './client.js';
 import { DatePicker } from './Pickers.js';
 import { Reports } from './Journal.js';
@@ -16,7 +22,15 @@ function duration(item: Contact) {
   if (item.expires) return 'Until ' + new Date(item.expires).toLocaleString();
   return item.temporary ? '24 hours from approval' : 'Until revoked';
 }
-export function Care({ doctor = false, code }: { doctor?: boolean; code?: string }) {
+export function Care({
+  doctor = false,
+  code,
+  target,
+}: {
+  target: Notice | undefined;
+  doctor?: boolean;
+  code?: string;
+}) {
   const [version, setVersion] = useState(0);
   const refresh = () => setVersion((n) => n + 1);
   const { data, error } = useResource('/care', careList, version);
@@ -36,6 +50,10 @@ export function Care({ doctor = false, code }: { doctor?: boolean; code?: string
       window.removeEventListener('focus', refresh);
     };
   }, []);
+  const ready = !!data;
+  useEffect(() => {
+    if (ready && target) document.getElementById('contact-' + target.version)?.focus();
+  }, [ready, target]);
   const current = data?.find((c) => c.id === selected && !c.pending);
   useEffect(() => {
     if (!current?.expires) return;
@@ -52,6 +70,7 @@ export function Care({ doctor = false, code }: { doctor?: boolean; code?: string
     try {
       await journalRequest('/care/' + path, 'POST', body);
       setNotice(message);
+      window.dispatchEvent(new Event('sweety:care'));
     } catch (e) {
       setFailure(problem(e));
     } finally {
@@ -115,7 +134,7 @@ export function Care({ doctor = false, code }: { doctor?: boolean; code?: string
           ? ['revoke']
           : ['primary', 'revoke'];
     return (
-      <article className="contact" key={c.id}>
+      <article id={'contact-' + c.version} tabIndex={-1} className="contact" key={c.id}>
         <div>
           <h3>{c.name}</h3>
           <p>
@@ -197,6 +216,14 @@ export function Care({ doctor = false, code }: { doctor?: boolean; code?: string
   }
   return (
     <div className="care">
+      {target && data.every((c) => c.version !== target.version) && (
+        <p role="status" className="paper">
+          This notification is from an earlier access state.{' '}
+          {data.some((c) => c.id === target.contactId)
+            ? 'See the current connection below.'
+            : 'There is no current request or access for this connection.'}
+        </p>
+      )}
       {doctor ? (
         <>
           <h1>Patients</h1>

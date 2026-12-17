@@ -216,7 +216,11 @@ Care refreshes on focus and every 15 seconds. An open temporary report also sche
 
 **Proposed cache protocol.** Resolve the session and current grant in PostgreSQL first. Fetch the current revision. Build a key from environment, demo context, projection version, patient, revision, local today, timezone, period and selected date. Cache only data common to authorized viewers. Keep identity, role actions and permission state outside cached results. Validate hits. On a miss compute from a consistent snapshot and store under the observed revision with bounded expiry. Never publish an older result under a newer revision. A temporary Redis failure falls back to PostgreSQL. Clear client data on logout or loss of permission. Revision changes must also cover edits and deletions of notes.
 
-**Proposed additional storage.** Preferences keyed by user hold onboarding completion, appearance, reminder enablement and local time. Notification rows need ID, recipient, kind, event reference, creation time, read time and deduplication key. A unique recipient/event key prevents duplicate reminders. Review requests, if implemented, reference patient and current primary doctor with requested and reviewed instants. These tables do not exist yet.
+**Care inbox.** The grant transition and notification insert commit together. The unique recipient, version and kind tuple prevents duplicate events. Requests and cancellations go to patients. Approvals, refusals, revocations and primary changes go to doctors. Temporary approvals schedule a row for each participant at expiry. Earlier revocation deletes future expiry rows. Visibility is based on server time and never grants permission.
+
+GET /care/notifications returns the session recipient’s visible rows newest first. POST /care/notifications accepts either a single notification ID in `id` or `{"all":true}`. Both operations exclude future rows. The UI groups events by browser-local date and compares the event version to current Care data before focusing a request. The API checks the original version again on any decision. No glucose values or notes are stored in notifications.
+
+**Planned storage.** Preferences and manual review requests require separate tables. Reminder delivery remains part of the background worker milestone.
 
 ```mermaid
 sequenceDiagram
@@ -242,4 +246,4 @@ sequenceDiagram
 
 Use the existing strict reminder schema with patientId and date. Proposed catch-up policy sends once after the due time during the same local date, skips stale past dates and deduplicates repeated local hours. Retry transient failures with a bound. Log only outcome and anonymous job metadata. Use distinct queue and cache key spaces, bounded cache expiry and queue-safe memory settings. Test command use before scheduling a hosted worker.
 
-Proposed interface includes GET and PATCH /preferences, GET /notifications, POST /notifications/:id/read and POST /notifications/read-all. Scope all reads and updates to the session recipient. A review request and Mark reviewed require the current primary relationship. Marking a notification read never approves a request or acknowledges a medical review.
+The proposed preferences interface includes GET and PATCH /preferences. Scope all reads and updates to the session recipient. A review request and Mark reviewed require the current primary relationship. Marking a notification read never approves a request or acknowledges a medical review.
