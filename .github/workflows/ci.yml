@@ -17,6 +17,7 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: pnpm audit --prod --audit-level high
       - name: Start disposable PostgreSQL and Redis
         run: |
           export POSTGRES_PASSWORD=$(openssl rand -hex 20)
