@@ -6,6 +6,8 @@ Sweety is a blood glucose journal for four daily slots. The V1 product lets pati
 
 ## Review the app
 
+After signup, patients can [walk through Sweety](docs/screenshots/Journey.png) or skip to Summary. Open Me → Replay welcome tour to see it again. [Desktop preview](docs/screenshots/Journey-desktop.png).
+
 1. Create a patient account using fictional details. The hosted app may take a moment to wake up. Use a throwaway password and avoid entering personal health information.
 2. Add a fasting reading of 90 and an after-breakfast reading of 130 for the same day. Open Reports and select that day. Expect two entries, a low of 90, a high of 130 and an average of 110.0 mg/dL.
 3. Try the fasting slot again. Edit the existing value to 100 and check that the average becomes 115.0. Delete that reading and confirm only the breakfast reading remains.
