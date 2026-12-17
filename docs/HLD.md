@@ -19,10 +19,13 @@ flowchart LR
   API -->|Prisma| DB[(PostgreSQL 16 in Compose)]
   Shared[Shared TypeScript and Zod] --> Web
   Shared --> API
-  Shared --> Parser[Reminder payload parser]
+  Shared --> Worker[Daily reminder worker]
+  Worker --> DB
+  Worker <-->|BullMQ| Redis[(Redis 7)]
+  API <-->|Reports| Redis
 ```
 
-React renders account forms and the patient journal. Vite proxies `/auth`, `/readings` and `/reports` to port 3000. Express resolves the patient from the session and queries PostgreSQL directly. Reports are computed on request. There is no live cache yet. `GET /health` is a direct API liveness check and says nothing about database readiness. PostgreSQL listens on host loopback port 55432 and persists in a named volume. Compose currently starts PostgreSQL only. The worker package validates a payload and exits. No queue consumer or scheduler is running.
+React renders account forms and the patient journal. Vite proxies `/care`, `/auth`, `/readings` and `/reports` to port 3000. Express resolves the patient from the session and queries PostgreSQL directly. Reports use a five-minute Redis cache after authorization. Cache misses and Redis failures use PostgreSQL. `GET /health` is a direct API liveness check and says nothing about database readiness. PostgreSQL listens on host loopback port 55432 and persists in a named volume. Compose also starts Redis for BullMQ. The separate worker scans eligible accounts, consumes jobs and writes to the existing inbox.
 
 ### Workspace ownership
 
@@ -105,7 +108,7 @@ sequenceDiagram
   end
 ```
 
-The proposed revision scheme invalidates every old aggregate for one patient, including previous-month views anchored in the following month. It sacrifices some cache reuse to avoid fragile lists of affected keys. Bound retention with expiry. The UI must refresh both source and destination days even when the current screen shows only one.
+The revision scheme invalidates every old aggregate for one patient, including previous-month views anchored in the following month. It sacrifices some cache reuse to avoid fragile lists of affected keys. Bound retention with expiry. The UI must refresh both source and destination days even when the current screen shows only one.
 
 ### C. Doctor consent and report access
 

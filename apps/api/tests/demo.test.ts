@@ -1,3 +1,6 @@
+import { connectReportCache } from '../src/report-cache.js';
+import { care } from '../src/care.js';
+import { inbox, careList, viewer, type Contact } from '@sweety/shared';
 import { expect, it } from 'vitest';
 import { once } from 'node:events';
 import express from 'express';
@@ -10,10 +13,13 @@ it.skipIf(process.env.SWEETY_DB_TEST !== '1')(
   'limits demo controls to the seeded patient and preserves edits',
   async () => {
     const db = new PrismaClient();
+    const cache =
+      process.env.SWEETY_REDIS_TEST === '1' ? connectReportCache() : undefined;
     const server = express()
       .use(express.json())
       .use('/auth', auth(db))
-      .use(journal(db))
+      .use('/care', care(db, cache))
+      .use(journal(db, cache))
       .listen(0, '127.0.0.1');
     try {
       await once(server, 'listening');
@@ -39,6 +45,29 @@ it.skipIf(process.env.SWEETY_DB_TEST !== '1')(
       expect(await seedDemo(db)).toBe(0);
       const patient = await login('patient');
       const doctor = await login('doctor');
+      const notices = async (cookie: string) =>
+        inbox.parse(await (await call('/care/notifications', cookie)).json());
+      const mark = async (cookie: string, body: object) =>
+        (await call('/care/notifications', cookie, body)).status;
+      const requestNotice = (await notices(patient))[0]!;
+      expect(requestNotice.kind).toBe('pending');
+      expect(await mark(doctor, { id: requestNotice.id })).toBe(404);
+      expect(await mark(patient, { id: requestNotice.id })).toBe(204);
+      expect((await notices(patient))[0]?.read).toBe(true);
+      expect((await notices(doctor)).every((n) => !n.read)).toBe(true);
+      expect((await notices(doctor)).some((n) => n.kind === 'expired')).toBe(false);
+      expect(await mark(doctor, { all: true })).toBe(204);
+      expect((await notices(doctor)).every((n) => n.read)).toBe(true);
+      const settings = { reminderEnabled: true, reminderTime: '19:30' };
+      expect((await call('/care/reminder', doctor, settings)).status).toBe(403);
+      expect(
+        (await call('/care/reminder', patient, { ...settings, patientId: 'other' }))
+          .status,
+      ).toBe(400);
+      expect((await call('/care/reminder', patient, settings)).status).toBe(204);
+      expect(await (await call('/care/reminder', patient)).json()).toMatchObject(
+        settings,
+      );
       const roster = async () =>
         demoRoster.parse(await (await call('/auth/demo/patients', doctor)).json());
       expect(await roster()).toHaveLength(2);
@@ -61,8 +90,76 @@ it.skipIf(process.env.SWEETY_DB_TEST !== '1')(
       await call('/auth/demo/readings', patient, { action: 'load' });
       expect((await list()).total).toBe(before.total);
       expect((await list()).items[0]?.value).toBe(123);
+      const contacts = async (cookie: string) =>
+        careList.parse(await (await call('/care', cookie)).json());
+      const first = (await contacts(doctor)).find((c) => c.primary)!;
+      const report = '/care/reports/' + first.id + '?period=daily&date=' + first.today;
+      expect((await call(report, doctor)).status).toBe(200);
+      const perform = async (cookie: string, c: Contact, action: string) =>
+        (await call('/care/decisions', cookie, { id: c.id, version: c.version, action }))
+          .status;
+      const team = await contacts(patient);
+      const primary = team.find((c) => c.primary)!;
+      const other = team.find((c) => c.pending)!;
+      expect(await perform(patient, other, 'approve')).toBe(204);
+      expect(
+        await perform(
+          patient,
+          (await contacts(patient)).find((c) => c.id === other.id)!,
+          'primary',
+        ),
+      ).toBe(204);
+      expect(await perform(patient, primary, 'revoke')).toBe(409);
+      const updated = (await contacts(patient)).find((c) => c.id === primary.id)!;
+      expect(updated.primary).toBe(false);
+      expect(await perform(patient, updated, 'revoke')).toBe(204);
+      expect((await call(report, doctor)).status).toBe(403);
+      const profile = viewer.parse(await (await call('/auth/me', patient)).json());
+      const request = async () =>
+        (
+          await call('/care/requests', doctor, {
+            patientCode: profile.patient?.code,
+            temporary: true,
+          })
+        ).status;
+      expect(await request()).toBe(204);
+      expect(await request()).toBe(409);
+      expect((await call(report, doctor)).status).toBe(403);
+      const incoming = async () => (await contacts(patient)).find((c) => c.pending)!;
+      const stale = await incoming();
+      expect(
+        await perform(
+          doctor,
+          (await contacts(doctor)).find((c) => c.id === first.id)!,
+          'cancel',
+        ),
+      ).toBe(204);
+      expect(await request()).toBe(204);
+      expect(await perform(patient, stale, 'approve')).toBe(409);
+      expect(await perform(patient, await incoming(), 'approve')).toBe(204);
+      expect((await call(report, doctor)).status).toBe(200);
+      expect((await call('/readings', doctor)).status).toBe(403);
+      expect(await notices(patient)).toContainEqual(
+        expect.objectContaining({ id: requestNotice.id, current: false }),
+      );
+      expect((await notices(patient)).some((n) => n.kind === 'cancelled')).toBe(true);
+      expect((await notices(doctor)).some((n) => n.kind === 'revoked')).toBe(true);
+      expect((await notices(doctor)).some((n) => n.kind === 'approved' && !n.read)).toBe(
+        true,
+      );
+      const temp = (await contacts(patient)).find((c) => c.temporary)!;
+      const expiry = () =>
+        db.notification.count({
+          where: { version: temp.version, kind: 'expired', readAt: null },
+        });
+      expect(await expiry()).toBe(2);
+      await mark(patient, { all: true });
+      expect(await expiry()).toBe(2);
+      expect(await perform(patient, temp, 'revoke')).toBe(204);
+      expect(await expiry()).toBe(0);
     } finally {
       server.close();
+      cache?.disconnect();
       await db.$disconnect();
     }
   },

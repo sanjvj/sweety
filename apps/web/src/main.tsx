@@ -1,4 +1,6 @@
-import { DemoPatients } from './Demo.js';
+import type { CareNotice } from '@sweety/shared';
+import { Inbox } from './journal/Inbox.js';
+import { Care } from './journal/Care.js';
 import { demoEnabled } from '@sweety/shared';
 import { useResource } from './journal/client.js';
 import { Appearance } from './Appearance.js';
@@ -78,6 +80,7 @@ function Field({
   );
 }
 function App() {
+  const [target, setTarget] = useState<CareNotice>();
   const { data: showDemo } = useResource('/auth/demo', demoEnabled, 0);
   const [user, setUser] = useState<Viewer | null | undefined>();
   const [register, setRegister] = useState(false);
@@ -87,6 +90,7 @@ function App() {
     setBusy(true);
     setError('');
     try {
+      setTarget(undefined);
       setUser(await request(path, body));
     } catch (e) {
       setError(
@@ -144,27 +148,30 @@ function App() {
     );
   if (user)
     return (
-      <main className="max-w-lg mx-auto mt-20 space-y-6 p-6">
-        <Brand />
-        <h1 className="text-4xl font-bold">Welcome, {user.name}</h1>
-        <Appearance />
-        {user.demoKey === 'doctor' ? (
-          <>
-            <p>Doctor demo · Fictional data</p>
-            <DemoPatients />
-          </>
-        ) : (
-          <p>Doctor account</p>
-        )}
-        {feedback}
-        <button
-          disabled={busy}
-          className="action"
-          onClick={() => void send('logout', {})}
-        >
-          Sign out
-        </button>
-      </main>
+      <div className="journal clinic">
+        <main>
+          <header>
+            <Brand />
+            <div className="tools">
+              <Inbox
+                open={(item) => {
+                  if (item.kind === 'reminder') return;
+                  setTarget(item);
+                }}
+              />
+              <Appearance />
+              <button disabled={busy} onClick={() => void send('logout', {})}>
+                Sign out
+              </button>
+            </div>
+          </header>
+          {feedback}
+          <p>
+            {user.name} {user.demoKey ? '· Doctor demo' : ''}
+          </p>
+          <Care key={target?.id} target={target} doctor />
+        </main>
+      </div>
     );
   const title = register ? 'Create account' : 'Sign in';
   return (

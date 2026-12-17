@@ -1,3 +1,4 @@
+import { cachedReport, type ReportCache } from './report-cache.js';
 import express from 'express';
 import { Prisma, PrismaClient } from '@sweety/database';
 import {
@@ -81,7 +82,7 @@ function patientOnly(db: PrismaClient, endpoint: Endpoint): express.RequestHandl
   };
 }
 
-function serialize(row: Prisma.ReadingGetPayload<object>) {
+export function serialize(row: Prisma.ReadingGetPayload<object>) {
   return entrySchema.parse({
     id: row.id,
     date: row.date.toISOString().slice(0, 10),
@@ -168,7 +169,7 @@ async function mutate(
   return serialize(row);
 }
 
-export function journal(db: PrismaClient): express.Router {
+export function journal(db: PrismaClient, cache?: ReportCache): express.Router {
   const router = express.Router();
   const write = patientOnly(db, async (req, res, ctx) => {
     const result = await db.$transaction((tx) => mutate(tx, req, ctx));
@@ -258,6 +259,42 @@ export function journal(db: PrismaClient): express.Router {
         throw new Problem(400, 'Choose a valid report date and period.');
       const { date, period } = parsed.data;
       if (date > today) throw new Problem(400, 'Date cannot be in the future.');
+      res.json(
+        await db.$transaction((tx) => readReport(tx, patientId, date, period, cache), {
+          isolationLevel: 'RepeatableRead',
+        }),
+      );
+    }),
+  );
+  return router;
+}
+
+export async function readReport(
+  db: Prisma.TransactionClient,
+  patientId: string,
+  date: string,
+  period: Parameters<typeof periodRange>[1],
+  cache?: ReportCache,
+) {
+  // Read the revision and rows in the same database snapshot. A concurrent edit
+  // advances the revision, so this result can never overwrite the newer key.
+  const patient = await db.patient.findUniqueOrThrow({
+    where: { id: patientId },
+    select: { reportRevision: true, user: { select: { demoKey: true, timezone: true } } },
+  });
+  const { timezone, demoKey } = patient.user;
+  return cachedReport(
+    cache,
+    {
+      patientId,
+      revision: patient.reportRevision,
+      demo: demoKey !== null,
+      timezone,
+      today: localDay(timezone),
+      date,
+      period,
+    },
+    async () => {
       const range = periodRange(date, period);
       const readings = (
         await db.reading.findMany({
@@ -268,10 +305,7 @@ export function journal(db: PrismaClient): express.Router {
           orderBy,
         })
       ).map(serialize);
-      res.json(
-        reportResult.parse({ ...range, period, readings, ...statistics(readings) }),
-      );
-    }),
+      return reportResult.parse({ ...range, period, readings, ...statistics(readings) });
+    },
   );
-  return router;
 }

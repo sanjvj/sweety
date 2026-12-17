@@ -2,7 +2,7 @@
 
 Sweety is a blood glucose journal for four daily slots. The V1 product lets patients maintain their history and choose which doctors can review it. This educational project is for synthetic information only. It does not provide medical advice or emergency monitoring.
 
-**Current implementation · 17 Dec 2026.** Registration, login, session restoration and logout work against local PostgreSQL. Patients can add, edit and delete their readings, filter paginated history and review daily, month-to-date and previous-month reports. Local demo accounts include an approved patient list for doctors. Doctor reports, consent management, notifications and hosting remain planned.
+**Current implementation · 17 Dec 2026.** Registration, login, session restoration and logout work against local PostgreSQL. Patients can add, edit and delete their readings, filter paginated history and review daily, month-to-date and previous-month reports. Patients manage access in Care. Approved doctors can search their patients and open read-only reports. Both roles have a care notification inbox. Hosting remains planned.
 
 **Running application** · [Desktop summary](docs/screenshots/Desktop.png) · [Mobile summary](docs/screenshots/Mobile.png) · [Add reading](docs/screenshots/Add.png) · [Monthly trend](docs/screenshots/Reports.png)
 
@@ -40,7 +40,7 @@ For a new installation replace both password placeholders in your own .env with 
 set -a
 source .env
 set +a
-docker compose up -d --wait postgres
+docker compose up -d --wait postgres redis
 pnpm db:migrate
 pnpm db:seed
 pnpm dev
@@ -48,7 +48,7 @@ pnpm dev
 
 Use an account authorized to run Docker. The web app is at [localhost:5173](http://localhost:5173/). The [liveness endpoint](http://localhost:3000/health) returns JSON. [Session lookup via Vite](http://localhost:5173/auth/me) returns JSON null while signed out. HTML at that URL indicates a proxy problem. Check that the API is running on port 3000 and restart Vite. Changing PORT alone does not change the proxy.
 
-To run processes separately, load the environment in each terminal, run `pnpm build:shared` once, then `pnpm --filter @sweety/api dev` and `pnpm --filter @sweety/web dev` in separate terminals. Restart after changes to API TypeScript or shared packages. Stop with Ctrl+C. `docker compose down` retains the database volume. The current Compose file starts only PostgreSQL. Changing the password variable later will not rotate an initialized database password.
+To run processes separately, load the environment in each terminal, run `pnpm build:shared` once, then `pnpm --filter @sweety/api dev` and `pnpm --filter @sweety/web dev` in separate terminals. Restart after changes to API TypeScript or shared packages. Stop with Ctrl+C. `docker compose down` retains the database volume. Compose starts PostgreSQL and Redis. Changing the password variable later will not rotate an initialized database password.
 
 ## Try the demo
 
@@ -58,7 +58,25 @@ Run `pnpm db:seed` after migrations in the local review database. It creates thr
 
 Choose **Patient demo** on the sign-in page. Compare Summary, History and Reports. In **Me → Demo settings**, clearing data removes only untouched samples for Asha. Manual entries and edits remain. Loading data fills missing slots. Everyone using this review database shares the same demo accounts, so enter fictional information only.
 
-Sign out and choose **Doctor demo** to see the approved patients and reading counts. Pending and expired assignments are excluded. The full doctor portal is planned separately.
+Open [Care](docs/screenshots/Care.png) for the patient ID, pending requests and connected doctors. Use **Doctor demo** in a separate browser profile to search assigned patients and view daily notes and monthly trends. To try a fresh request for Asha, first revoke Dr Ananya Sen in Care. Enter Asha’s ID in the doctor portal, choose ongoing or 24-hour access and send. Approve on the patient side, then refresh the doctor list. Demo doctors can request access only to demo patients.
+
+In History, select a [page number](docs/screenshots/Pagination.png) or type a number into Go to page and press Enter. Applying or clearing filters returns to page one.
+
+### Notifications
+
+Open the [bell](docs/screenshots/Notifications.png) in either account. Select a request to review it in Care. Approval requires a separate action. Mark one or all visible notifications as read. Changes appear on opening the inbox, returning to the tab or within the next 15-second refresh. Re-running the demo seed resets notifications for the seeded pairs.
+
+### Daily reminders
+
+Start the worker in a second terminal from the project root with `pnpm worker`. It reads the same database configuration from .env. Redis listens on loopback at `REDIS_PORT` (default 56379). Use a separate Redis instance for each environment.
+
+Open **Me → [Daily reminder](docs/screenshots/Reminders.png)**. Reminders start disabled and default to 8 PM in the account timezone. Turn them on and pick a time. To demonstrate delivery, use a day with fewer than four entries and set the time to a minute ago. Wait for the next scan, then open the bell. Select **Daily check-in** to view that date.
+
+Delivery is in-app only. The worker checks at startup and approximately once a minute. If downtime delays a reminder, it can catch up during the same local day. PostgreSQL prevents duplicate delivery even when the time changes. Turning reminders off preserves existing notifications.
+
+### Report caching
+
+The API uses the same local Redis service as the reminder worker. It caches the three report periods for five minutes, including the readings and notes used in a report. A successful change advances the patient’s revision in PostgreSQL, so the next request immediately uses a new key. Old keys expire automatically. The API still checks the session and doctor access on each request. If Redis is offline the API computes reports from PostgreSQL. Reminders resume once Redis recovers.
 
 ## Verification and collaboration
 

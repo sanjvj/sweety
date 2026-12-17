@@ -17,13 +17,14 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Start disposable PostgreSQL
+      - name: Start disposable PostgreSQL and Redis
         run: |
           export POSTGRES_PASSWORD=$(openssl rand -hex 20)
           echo "::add-mask::$POSTGRES_PASSWORD"
           echo "DATABASE_URL=postgresql://sweety:$POSTGRES_PASSWORD@localhost:55432/sweety" >> "$GITHUB_ENV"
           echo "SWEETY_DB_TEST=1" >> "$GITHUB_ENV"
-          docker compose up -d --wait postgres
+          echo "SWEETY_REDIS_TEST=1" >> "$GITHUB_ENV"
+          docker compose up -d --wait postgres redis
       - run: pnpm db:generate && pnpm db:migrate
       - run: pnpm lint
       - run: pnpm typecheck

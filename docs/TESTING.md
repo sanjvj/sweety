@@ -6,7 +6,7 @@
 
 Run the README setup through Prisma generation. Run `pnpm lint` for ESLint and Prettier and `pnpm typecheck` to build shared artifacts and check packages. Then `pnpm test` runs Vitest and `pnpm build` builds the workspace. The database flag is opt-in. Plain unit runs do not establish that the migration or API works.
 
-For the full suite use a disposable database. The following Bash subshell expects the local Compose service from the README, a trusted .env and PostgreSQL client utilities. It creates a fresh database, applies all migrations and removes only the database it successfully created. Never run this against hosted data. The integration tests insert synthetic rows.
+For the full suite use a disposable database. The following Bash subshell expects the local PostgreSQL and Redis Compose services from the README, a trusted .env and PostgreSQL client utilities. It creates a fresh database, applies all migrations and removes only the database it successfully created. Never run this against hosted data. The integration tests insert synthetic rows.
 
 ```bash
 (
@@ -24,7 +24,7 @@ For the full suite use a disposable database. The following Bash subshell expect
   pnpm db:migrate
   pnpm lint
   pnpm typecheck
-  SWEETY_DB_TEST=1 pnpm test
+  SWEETY_DB_TEST=1 SWEETY_REDIS_TEST=1 pnpm test
   pnpm build
 )
 ```
@@ -33,14 +33,19 @@ For the full suite use a disposable database. The following Bash subshell expect
 
 | Suite | Tests | What it proves |
 |---|---:|---|
+| [Reminder eligibility](../packages/shared/tests/reminders.test.ts) | 2 | Due minute, midnight, incomplete and complete days, disabled settings and malformed time |
+| [Worker](../apps/worker/tests/reminders.test.ts) | 1 | PostgreSQL scan, stale and disabled jobs, fourth reading before delivery and simultaneous retries. Use the README walkthrough for live Redis delivery. |
+| [Inbox](../packages/shared/tests/inbox.test.ts) | 2 | Day grouping across local midnight and explicit read actions. The demo HTTP test also checks recipient isolation, read state, stale requests and expiry cancellation. |
+| [Consent and pagination](../packages/shared/tests/care.test.ts) | 3 | Role checks, expiry at exactly 24 hours and page windows |
 | [Demo samples](../packages/shared/tests/demo.test.ts) | 1 | Valid slots, gaps, leap day and reproducible data |
-| [Demo access](../apps/api/tests/demo.test.ts) | 1 | Repeated seeding, approved roster, role checks and preserving edited samples |
+| [Demo access](../apps/api/tests/demo.test.ts) | 1 | Repeated seeding, approved roster, role checks and preserving edits, stale approvals, primary transfer and revoked report access |
 | [Registration](../packages/shared/tests/auth.test.ts) | 5 | Normalization, short or mismatched passwords, byte limit and timezone handling |
 | [Reading schema](../packages/shared/tests/reading.test.ts) | 21 | Required value, accepted boundaries, malformed values, date and leap day, slot, time, note and unknown field handling |
 | [Database](../packages/database/tests/database.test.ts) | 2 | Concurrent slot collision, different owners, edit conflict, range checks, primary and temporary grant constraints |
 | [HTTP authentication](../apps/api/tests/auth.test.ts) | 1 | Reject role injection, register, reject duplicate and wrong password, restore viewer and invalidate on logout |
 | [Journal rules](../packages/shared/tests/journal.test.ts) | 12 | Date ranges, daily trends, statistics, slot selection and completed-day streaks |
-| [Journal HTTP](../apps/api/tests/journal.test.ts) | 4 | Ownership, invalid input, concurrent inserts, revisions, updates, deletion and report cutoffs |
+| [Report cache](../apps/api/tests/report-cache.test.ts) | 3 | Key scope, Redis failure, malformed payloads, reuse, expiry and revision changes |
+| [Journal HTTP](../apps/api/tests/journal.test.ts) | 5 | Cache invalidation on moves and note edits. Ownership, invalid input, concurrent inserts, revisions, updates, deletion and report cutoffs |
 
 **Browser regression check.** Register a fictional patient. Submit a blank reading, correct it and save. Try the same slot again and verify the conflict. Filter History to one slot, edit the value and confirm the filter persists. Delete the last matching item, check the filtered empty state and clear filters. Compare three values of 98, 142 and 126 with a daily average of 122.0. Check an empty previous month. Interrupt a report request and verify Retry recovers. Review [screenshots](../README.md) at desktop and mobile widths.
 

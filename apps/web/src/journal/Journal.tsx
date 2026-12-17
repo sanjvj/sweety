@@ -1,3 +1,8 @@
+import { Reminders } from './Reminders.js';
+import type { CareNotice } from '@sweety/shared';
+import { Inbox } from './Inbox.js';
+import { Pagination } from './Pagination.js';
+import { Care } from './Care.js';
 import { DemoSettings } from '../Demo.js';
 import { Appearance } from '../Appearance.js';
 import { Choice, DatePicker, slotOptions } from './Pickers.js';
@@ -24,7 +29,7 @@ import './journal.css';
 
 type Edit = (draft: Draft) => void;
 type PageProps = { version: number; retry: () => void; edit: Edit };
-const pages = ['Summary', 'History', 'Reports', 'Me'] as const;
+const pages = ['Summary', 'History', 'Reports', 'Care', 'Me'] as const;
 type Page = (typeof pages)[number];
 function Waiting({ error, retry }: { error: string | undefined; retry: () => void }) {
   return error ? (
@@ -35,11 +40,14 @@ function Waiting({ error, retry }: { error: string | undefined; retry: () => voi
     <section className="paper skeleton" role="status" aria-label="Loading readings" />
   );
 }
-function Row({ entry, edit }: { entry: Entry; edit: Edit }) {
+function Row({ entry, edit }: { entry: Entry; edit: Edit | undefined }) {
+  const Tag = edit ? 'button' : 'div';
   return (
-    <button
+    <Tag
       className="reading"
-      onClick={() => edit({ date: entry.date, slot: entry.slot, entry })}
+      onClick={
+        edit ? () => edit({ date: entry.date, slot: entry.slot, entry }) : undefined
+      }
     >
       <span className={entry.slot}>
         <Icon name={entry.slot} />
@@ -52,7 +60,7 @@ function Row({ entry, edit }: { entry: Entry; edit: Edit }) {
       <b>
         {entry.value} <small>mg/dL</small>
       </b>
-    </button>
+    </Tag>
   );
 }
 function History({ version, retry, edit, today }: PageProps & { today: string }) {
@@ -67,7 +75,8 @@ function History({ version, retry, edit, today }: PageProps & { today: string })
     version,
   );
   useEffect(() => {
-    if (data && !data.items.length && page > 1) setPage((p) => p - 1);
+    if (data && !data.items.length && page > 1)
+      setPage(Math.max(1, Math.ceil(data.total / data.limit)));
   }, [data, page]);
   return (
     <>
@@ -135,29 +144,22 @@ function History({ version, retry, edit, today }: PageProps & { today: string })
               ))}
             </section>
           ))}
-          <header>
-            <button onClick={() => setPage(page - 1)} disabled={page === 1}>
-              Previous
-            </button>
-            <span>
-              Page {page} · {data.total} {data.total === 1 ? 'reading' : 'readings'}
-            </span>
-            <button
-              disabled={page * data.limit >= data.total}
-              onClick={() => setPage(page + 1)}
-            >
-              Next
-            </button>
-          </header>
+          <Pagination page={page} limit={data.limit} total={data.total} go={setPage} />
         </>
       )}
     </>
   );
 }
-function Reports({ version, retry, edit, date }: PageProps & { date: string }) {
+export function Reports({
+  version,
+  retry,
+  edit,
+  date,
+  endpoint = '/reports',
+}: Omit<PageProps, 'edit'> & { date: string; edit?: Edit; endpoint?: string }) {
   const [period, setPeriod] = useState<Period>('daily');
   const { data, error } = useResource(
-    '/reports?date=' + date + '&period=' + period,
+    endpoint + '?date=' + date + '&period=' + period,
     reportResult,
     version,
   );
@@ -181,7 +183,7 @@ function Reports({ version, retry, edit, date }: PageProps & { date: string }) {
           {!data.count ? (
             <section className="paper">
               <h2>No readings for this period</h2>
-              <p>0 readings. Select another date or add an entry.</p>
+              <p>0 readings. Select another date.</p>
             </section>
           ) : (
             <>
@@ -304,6 +306,7 @@ export function Journal({
   busy: boolean;
 }) {
   const [page, navigate] = useState<Page>('Summary');
+  const [target, setTarget] = useState<CareNotice>();
   const [date, setDate] = useState('');
   const [draft, edit] = useState<Draft>();
   const [version, refresh] = useState(0);
@@ -340,9 +343,12 @@ export function Journal({
             <button
               key={p}
               aria-current={page === p ? 'page' : undefined}
-              onClick={() => navigate(p)}
+              onClick={() => {
+                setTarget(undefined);
+                navigate(p);
+              }}
             >
-              <Icon name={p === 'Me' ? 'person' : p} />
+              <Icon name={p === 'Me' ? 'person' : p === 'Care' ? 'doctor' : p} />
               {p}
             </button>
           ))}
@@ -356,10 +362,27 @@ export function Journal({
           <div>
             <p>{selected ? displayDate(selected) : 'Sweety'}</p>
             <h1>
-              {page === 'History' ? 'Reading history' : page === 'Me' ? 'Account' : page}
+              {page === 'History'
+                ? 'Reading history'
+                : page === 'Me'
+                  ? 'Account'
+                  : page === 'Care'
+                    ? 'Care team'
+                    : page}
             </h1>
           </div>
           <div className="tools">
+            <Inbox
+              open={(item) => {
+                if (item.kind === 'reminder') {
+                  setDate(item.date);
+                  navigate('Summary');
+                  return;
+                }
+                setTarget(item);
+                navigate('Care');
+              }}
+            />
             <Appearance />
             <button
               className="avatar"
@@ -368,7 +391,7 @@ export function Journal({
             >
               {initials}
             </button>
-            {page !== 'Me' && (
+            {page !== 'Me' && page !== 'Care' && (
               <button
                 className="add"
                 aria-label="Add reading"
@@ -385,11 +408,14 @@ export function Journal({
         {demo && (
           <p className="demo-banner">Shared patient demo · Use fictional data only</p>
         )}
-        {page === 'Me' ? (
+        {page === 'Care' ? (
+          <Care key={target?.id} target={target} code={code} />
+        ) : page === 'Me' ? (
           <section className="paper">
             <h2>{name}</h2>
             <p>Patient ID · {code}</p>
             <Appearance settings />
+            <Reminders />
             {demo && <DemoSettings refresh={retry} />}
             <button onClick={logout} disabled={busy}>
               Sign out

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { demoResult, demoRoster } from '@sweety/shared';
-import { journalRequest, problem, useResource } from './journal/client.js';
+import { demoResult } from '@sweety/shared';
+import { journalRequest, problem } from './journal/client.js';
 
 export function DemoSettings({ refresh }: { refresh: () => void }) {
   const [confirm, setConfirm] = useState(false);
@@ -54,42 +54,6 @@ export function DemoSettings({ refresh }: { refresh: () => void }) {
         <p className="danger" role="alert">
           {error}
         </p>
-      )}
-    </section>
-  );
-}
-export function DemoPatients() {
-  const [version, setVersion] = useState(0);
-  const { data, error } = useResource('/auth/demo/patients', demoRoster, version);
-  return (
-    <section className="demo-list">
-      <h2>Assigned patients</h2>
-      {error ? (
-        <div role="alert">
-          {error} <button onClick={() => setVersion(version + 1)}>Retry</button>
-        </div>
-      ) : !data ? (
-        <div role="status" className="animate-pulse h-20 bg-wash rounded-xl">
-          Loading patients…
-        </div>
-      ) : !data.length ? (
-        <p>No active approvals yet.</p>
-      ) : (
-        data.map((row) => (
-          <article key={row.name}>
-            <div>
-              <strong>{row.name}</strong>
-              <p>
-                {row.primary
-                  ? 'Primary doctor'
-                  : row.temporary
-                    ? 'Temporary access'
-                    : 'Approved'}
-              </p>
-            </div>
-            <span>{row.count} readings</span>
-          </article>
-        ))
       )}
     </section>
   );

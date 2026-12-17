@@ -1,3 +1,4 @@
+import { notifyCare } from './inbox.js';
 import { randomUUID } from 'node:crypto';
 import bcrypt from 'bcrypt';
 import type { Prisma, PrismaClient } from '@sweety/database';
@@ -76,11 +77,13 @@ export async function seedDemo(db: PrismaClient) {
         approvedAt: kind === 'pending' ? null : approvedAt,
         expiresAt: temporary ? new Date(approvedAt.getTime() + 86400000) : null,
       };
-      await tx.accessGrant.upsert({
+      const grant = await tx.accessGrant.upsert({
         where: { patientId_doctorId: { patientId, doctorId } },
         create: { patientId, doctorId, ...data },
-        update: { ...data, revokedAt: null },
+        update: { ...data, revokedAt: null, version: randomUUID() },
       });
+      await tx.notification.deleteMany({ where: { patientId, doctorId } });
+      await notifyCare(tx, grant, grant.status);
     }
     let count = 0;
     for (const [i, id] of [patient, second, pending].entries())

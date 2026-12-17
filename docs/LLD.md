@@ -201,25 +201,26 @@ stateDiagram-v2
 
 Expired is derived, not a stored enum. Access requires approved status, the exact patient/doctor pair and either an ongoing grant or server time strictly earlier than expiresAt. At equality deny access. The worker never decides whether someone can read a report.
 
-| Proposed operation | Actor, guard and state change |
-|---|---|
-| POST /access-requests | Doctor submits patientCode and temporary flag. Match exact code. Create pending or reset a terminal pair, clearing old timestamps and primary. No records returned. |
-| GET /access-requests | Only the participant's incoming or outgoing requests. Show identity and duration necessary to decide. |
-| POST /access-requests/:counterpartyId/approve or /decline | Patient acting on their pending pair. Approval sets server timestamp and expiry when temporary. Decline grants nothing. |
-| POST /access-requests/:counterpartyId/cancel | Requesting doctor only, pending state required. |
-| GET /care-team | Patient's connected doctors, access type, primary designation and expiration. |
-| PUT /care-team/primary | Patient selects an active ongoing doctor. Clear previous and set new primary atomically. Keep the old relationship unless separately revoked. |
-| DELETE /care-team/:doctorId | Patient confirms revocation. Mark revoked, set revokedAt and clear primary together. Preserve readings and other grants. |
-| GET /patients | Doctor's active assigned list. Search only within authorized results. |
-| GET /patients/:patientId/reports | Doctor supplies date and period. Check current grant before reuse of the report service. No clinician journal write route. |
+The [care router](../apps/api/src/care.ts) serves both roles. The session determines the actor and restricts demo users to other demo identities. The database gives each relationship a version UUID. The patient row is locked before checking the current version and applying a transition. A stale decision returns 409, including when the previous request was cancelled and replaced.
 
-Guard transitions with expected state and request timestamp to prevent a stale approval applying to a newer request. The current pair key retains only the latest relationship. A separate audit history belongs to a later migration. Notify both parties of the result after persistence. A pending request visible in the inbox does not override a later cancellation.
+| Route | Contract |
+|---|---|
+| GET /care | Lists pending and active pairs for the caller. Pending doctors see only the code they submitted and request metadata. Approved doctors can search their returned list locally. |
+| POST /care/requests | A doctor supplies patientCode and temporary. Exact matches only. Reset a terminal or expired pair with a fresh version. |
+| POST /care/decisions | Supply counterparty id, version and action. Doctors can cancel pending requests. Patients can approve, decline, revoke or designate an ongoing doctor as primary. Replacing the primary leaves prior access active. |
+| GET /care/reports/:patientId | Supply date and period. A repeatable-read transaction checks the exact grant, expiry and patient-local day before using the same report calculations as the journal. |
+
+Care refreshes on focus and every 15 seconds. An open temporary report also schedules a refresh at expiry. New requests to the API enforce current permissions independently of browser refresh. The latest relationship replaces prior state. A separate audit history remains future work.
 
 ## Report cache and background work
 
-**Proposed cache protocol.** Resolve the session and current grant in PostgreSQL first. Fetch the current revision. Build a key from environment, demo context, projection version, patient, revision, local today, timezone, period and selected date. Cache only data common to authorized viewers. Keep identity, role actions and permission state outside cached results. Validate hits. On a miss compute from a consistent snapshot and store under the observed revision with bounded expiry. Never publish an older result under a newer revision. A temporary Redis failure falls back to PostgreSQL. Clear client data on logout or loss of permission. Revision changes must also cover edits and deletions of notes.
+**[Report cache](../apps/api/src/report-cache.ts).** Resolve the session and current grant in PostgreSQL first. Fetch the current revision. Build a key from environment, demo context, projection version, patient, revision, local today, timezone, period and selected date. Cache only data common to authorized viewers. Keep identity, role actions and permission state outside cached results. Validate hits. On a miss compute from a consistent snapshot and store under the observed revision for 300 seconds. Never publish an older result under a newer revision. The API uses a dedicated client with a 100 ms command timeout and no offline queue. An unavailable client or invalid cache payload falls back to PostgreSQL. An unsuccessful cache write returns the computed result. Clear client data on logout or loss of permission. Revision changes must also cover edits and deletions of notes.
 
-**Proposed additional storage.** Preferences keyed by user hold onboarding completion, appearance, reminder enablement and local time. Notification rows need ID, recipient, kind, event reference, creation time, read time and deduplication key. A unique recipient/event key prevents duplicate reminders. Review requests, if implemented, reference patient and current primary doctor with requested and reviewed instants. These tables do not exist yet.
+**Care inbox.** The grant transition and notification insert commit together. The unique recipient, version and kind tuple prevents duplicate events. Requests and cancellations go to patients. Approvals, refusals, revocations and primary changes go to doctors. Temporary approvals schedule a row for each participant at expiry. Earlier revocation deletes future expiry rows. Visibility is based on server time and never grants permission.
+
+GET /care/notifications returns the session recipient’s visible rows newest first. POST /care/notifications accepts either a single notification ID in `id` or `{"all":true}`. Both operations exclude future rows. The UI groups events by browser-local date and compares the event version to current Care data before focusing a request. The API checks the original version again on any decision. No glucose values or notes are stored in notifications.
+
+**Planned storage.** Manual review requests remain planned. Patient reminder settings are stored on Patient. GET and POST /care/reminder resolve the patient from the session. The API accepts a boolean reminderEnabled and a 24-hour HH:mm reminderTime. Reminder notifications use a patient-local reminderDate with a unique patient/date pair. A SQL constraint requires a patient recipient and excludes doctor links for these rows.
 
 ```mermaid
 sequenceDiagram
@@ -243,6 +244,6 @@ sequenceDiagram
   API-->>Web: Inbox
 ```
 
-Use the existing strict reminder schema with patientId and date. Proposed catch-up policy sends once after the due time during the same local date, skips stale past dates and deduplicates repeated local hours. Retry transient failures with a bound. Log only outcome and anonymous job metadata. Use distinct queue and cache key spaces, bounded cache expiry and queue-safe memory settings. Test command use before scheduling a hosted worker.
+Use the existing strict reminder schema with patientId and date. The catch-up policy sends once after the due time during the same local date, skips stale past dates and deduplicates repeated local hours. Retry transient failures with a bound. Log only outcome and anonymous job metadata. Use distinct queue and cache key spaces, bounded cache expiry and queue-safe memory settings. Test command use before scheduling a hosted worker.
 
-Proposed interface includes GET and PATCH /preferences, GET /notifications, POST /notifications/:id/read and POST /notifications/read-all. Scope all reads and updates to the session recipient. A review request and Mark reviewed require the current primary relationship. Marking a notification read never approves a request or acknowledges a medical review.
+The proposed preferences interface includes GET and PATCH /preferences. Scope all reads and updates to the session recipient. A review request and Mark reviewed require the current primary relationship. Marking a notification read never approves a request or acknowledges a medical review.
