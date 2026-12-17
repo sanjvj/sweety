@@ -4,7 +4,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import bcrypt from 'bcrypt';
 import type { PrismaClient } from '@sweety/database';
-import { forgotInput, resetInput, mailConfig } from '@sweety/shared';
+import { forgotInput, resetInput, mailConfig, portSchema } from '@sweety/shared';
 import express from 'express';
 
 type Deliver = (email: string, token: string) => Promise<void>;
@@ -49,10 +49,19 @@ export function delivery(): Deliver | undefined {
     const dir = join(homedir(), '.sweety', 'mail');
     await mkdir(dir, { recursive: true, mode: 0o700 });
     const file = join(dir, randomUUID() + '.txt');
-    await writeFile(file, email + '\nhttp://localhost:5173/#reset=' + token + '\n', {
-      flag: 'wx',
-      mode: 0o600,
-    });
+    await writeFile(
+      file,
+      email +
+        '\nhttp://localhost:' +
+        portSchema.parse(process.env.LOCAL_WEB_PORT ?? 5173) +
+        '/#reset=' +
+        token +
+        '\n',
+      {
+        flag: 'wx',
+        mode: 0o600,
+      },
+    );
     setTimeout(
       () => void rm(file, { force: true }).catch(() => undefined),
       lifetime,
