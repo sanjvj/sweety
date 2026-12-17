@@ -39,3 +39,7 @@ export const reminderJobSchema = z.strictObject({
   patientId: z.uuid(),
   date: z.iso.date(),
 });
+
+export const releaseSchema = z.strictObject({
+  commit: z.string().regex(/^[a-f0-9]{40}$/),
+});
