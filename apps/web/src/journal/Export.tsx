@@ -72,7 +72,15 @@ export function Export({ report: r, name }: { report: Report; name: string }) {
           {r.readings.map((entry) => (
             <tr key={entry.id}>
               <td>{displayDate(entry.date)}</td>
-              <td>{slotLabels[entry.slot]}</td>
+              <td>
+                {slotLabels[entry.slot]}
+                {entry.edited && (
+                  <>
+                    <br />
+                    (edited)
+                  </>
+                )}
+              </td>
               <td>{entry.time ? displayTime(entry.time) : '—'}</td>
               <td>{entry.value}</td>
               {notes && <td>{entry.note}</td>}

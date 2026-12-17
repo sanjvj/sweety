@@ -212,6 +212,7 @@ export function Care({
                 <>
                   <strong>{c.latest.value} mg/dL</strong> · {slotLabels[c.latest.slot]} ·{' '}
                   {displayDate(c.latest.date)}
+                  {c.latest.edited && ' (edited)'}
                 </>
               ) : (
                 'No readings recorded'

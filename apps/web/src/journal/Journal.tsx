@@ -25,7 +25,8 @@ import {
 } from '@sweety/shared';
 import { Brand, Icon } from '../visuals.js';
 import { displayDate, displayTime, useResource } from './client.js';
-import { Editor, type Draft } from './Editor.js';
+import type { Draft } from './Editor.js';
+import { ReadingFlow } from './ReadingFlow.js';
 import { Trend } from './Trend.js';
 import './journal.css';
 
@@ -56,6 +57,7 @@ function Row({ entry, edit }: { entry: Entry; edit: Edit | undefined }) {
       </span>
       <span>
         {slotLabels[entry.slot]}
+        {entry.edited && <small className="edited">(edited)</small>}
         {entry.time && <small>{displayTime(entry.time)}</small>}
         {entry.note && <small>{entry.note}</small>}
       </span>
@@ -271,7 +273,10 @@ function Summary({
             <div className="metric">
               {latest.value} <small>mg/dL</small>
             </div>
-            <p>{slotLabels[latest.slot]}</p>
+            <p>
+              {slotLabels[latest.slot]}
+              {latest.edited && ' (edited)'}
+            </p>
             {comparison && (
               <p>
                 {comparison.delta === 0
@@ -374,7 +379,7 @@ export function Journal({
   const [page, navigate] = useState<Page>('Summary');
   const [target, setTarget] = useState<CareNotice>();
   const [date, setDate] = useState('');
-  const [draft, edit] = useState<Draft>();
+  const [draft, edit] = useState<Draft | 'full'>();
   const [version, refresh] = useState(0);
   const [notice, notify] = useState('');
   const retry = () => refresh((n) => n + 1);
@@ -398,7 +403,9 @@ export function Journal({
     .join('')
     .toUpperCase();
   const add = () => {
-    if (data) edit({ date: data.date, slot: dayView(data).free ?? 'fasting' });
+    if (!data) return;
+    const { free } = dayView(data);
+    edit(free ? { date: data.date, slot: free } : 'full');
   };
   return (
     <div className="journal">
@@ -526,10 +533,10 @@ export function Journal({
             )}
           </>
         )}
-        {draft && today && (
-          <Editor
+        {draft && data && (
+          <ReadingFlow
+            summary={data}
             draft={draft}
-            today={today}
             close={() => edit(undefined)}
             done={(day, message) => {
               if (page === 'Summary') setDate(day);

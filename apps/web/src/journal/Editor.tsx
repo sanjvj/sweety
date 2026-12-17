@@ -1,18 +1,35 @@
 import { Choice, DatePicker, TimePicker, slotOptions } from './Pickers.js';
 import { Icon } from '../visuals.js';
 import React, { useEffect, useRef, useState } from 'react';
-import { readingSchema, slotLabels, type Entry, type Slot } from '@sweety/shared';
+import {
+  localDay,
+  localMinute,
+  measurementSchema,
+  dayView,
+  summaryResult,
+  slotLabels,
+  type Entry,
+  type Slot,
+} from '@sweety/shared';
 import { displayDate, journalRequest, problem, saveEntry } from './client.js';
 
 export type Draft = { date: string; slot: Slot; entry?: Entry };
 export function Editor({
   draft,
   today,
+  timezone,
+  initialSummary,
+  showFull,
+  editOnly = false,
   close,
   done,
 }: {
   draft: Draft;
   today: string;
+  timezone?: string;
+  initialSummary?: ReturnType<typeof summaryResult.parse>;
+  showFull?: (summary: ReturnType<typeof summaryResult.parse>) => void;
+  editOnly?: boolean;
   close: () => void;
   done: (date: string, message: string) => void;
 }) {
@@ -24,6 +41,56 @@ export function Editor({
   const { entry } = draft;
   const [date, setDate] = useState(draft.date);
   const [slot, setSlot] = useState<string>(draft.slot);
+  const [summary, setSummary] = useState(initialSummary);
+  const [checking, check] = useState(false);
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    if (!timezone) return;
+    const timer = setInterval(() => setNow(new Date()), 10000);
+    return () => clearInterval(timer);
+  }, [timezone]);
+  const limit =
+    timezone && localDay(timezone, now) === date ? localMinute(timezone, now) : '23:59';
+  const options =
+    summary?.date === date
+      ? slotOptions.filter(
+          (option) =>
+            !dayView(summary).rows.some(
+              (row) => row.slot === option.value && row.id !== entry?.id,
+            ),
+        )
+      : slotOptions;
+  async function changeDate(next: string) {
+    setError('');
+    if (next === date) return;
+    if (!initialSummary) {
+      setDate(next);
+      return;
+    }
+    check(true);
+    try {
+      const result = summaryResult.parse(
+        await journalRequest('/readings/summary?date=' + next),
+      );
+      const { free, rows } = dayView(result);
+      if (!free && !rows.some((row) => row.id === entry?.id)) {
+        if (!entry && showFull) {
+          showFull(result);
+          return;
+        }
+        setError('You can add only 4 readings per day. Choose another date.');
+        return;
+      }
+      if (free && rows.some((row) => row.slot === slot && row.id !== entry?.id))
+        setSlot(free);
+      setSummary(result);
+      setDate(next);
+    } catch (e) {
+      setError(problem(e));
+    } finally {
+      check(false);
+    }
+  }
   const [time, setTime] = useState(entry?.time ?? '');
   const [note, setNote] = useState(entry?.note ?? '');
   const [expanded, expand] = useState(Boolean(entry?.note));
@@ -34,10 +101,14 @@ export function Editor({
     return () => panel?.close();
   }, []);
   async function submit(form: HTMLFormElement) {
-    if (pending) return;
+    if (pending || checking) return;
     setError('');
     const data = new FormData(form);
-    const parsed = readingSchema(today).safeParse({
+    const instant = new Date();
+    const parsed = measurementSchema(
+      timezone ? localDay(timezone, instant) : today,
+      timezone ? localMinute(timezone, instant) : '23:59',
+    ).safeParse({
       ...Object.fromEntries(data),
       time: data.get('time') || undefined,
       note: data.get('note') || undefined,
@@ -103,7 +174,9 @@ export function Editor({
             Cancel
           </button>
           <h2>{entry ? 'Edit reading' : 'Add reading'}</h2>
-          <button disabled={pending}>{pending ? 'Saving…' : 'Save'}</button>
+          <button disabled={pending || checking}>
+            {checking ? 'Checking…' : pending ? 'Saving…' : 'Save'}
+          </button>
         </header>
         <label className="number">
           <input
@@ -119,7 +192,7 @@ export function Editor({
           />
           mg/dL
         </label>
-        <div inert={pending} className="paper">
+        <div inert={pending || checking} className="paper">
           <div>
             Date
             <DatePicker
@@ -127,10 +200,7 @@ export function Editor({
               label="Date"
               value={date}
               today={today}
-              onChange={(v) => {
-                setDate(v);
-                setError('');
-              }}
+              onChange={(v) => void changeDate(v)}
             />
           </div>
           <div>
@@ -138,7 +208,7 @@ export function Editor({
             <Choice
               name="slot"
               label="Time slot"
-              options={slotOptions}
+              options={options}
               value={slot}
               onChange={(v) => {
                 setSlot(v);
@@ -148,7 +218,16 @@ export function Editor({
           </div>
           <div>
             Time
-            <TimePicker name="time" label="Time" value={time} onChange={setTime} />
+            <TimePicker
+              limit={limit}
+              name="time"
+              label="Time"
+              value={time}
+              onChange={(v) => {
+                setTime(v);
+                setError('');
+              }}
+            />
           </div>
         </div>
         <section inert={pending} className="note-panel">
@@ -177,7 +256,7 @@ export function Editor({
             </footer>
           </div>
         </section>
-        {entry && (
+        {entry && !editOnly && (
           <button
             className="danger"
             type="button"

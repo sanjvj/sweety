@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { ReadingFlow } from '../src/journal/ReadingFlow.js';
 import React from 'react';
 import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
 import { afterEach, beforeAll, it, expect, vi } from 'vitest';
@@ -155,4 +156,66 @@ it('offers one tab stop per clock column and arrow selection', () => {
   expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Minute 00' }));
   click('Set 08:00');
   expect(screen.getByRole('button', { name: /^Time, 8:00/ })).toBeTruthy();
+});
+it('shows only edit choices for a full day, confirms before editing, and never creates a fifth reading', async () => {
+  const week = (['fasting', 'breakfast', 'lunch', 'dinner'] as const).map((slot, i) => ({
+    ...entry,
+    slot,
+    id: String(i),
+  }));
+  const request = vi
+    .fn()
+    .mockResolvedValue(Response.json({ ...entry, value: 130, edited: true }));
+  vi.stubGlobal('fetch', request);
+  const done = vi.fn();
+  render(
+    <ReadingFlow
+      draft="full"
+      summary={{ week, today: date, date, timezone: 'UTC', streak: 1 }}
+      close={vi.fn()}
+      done={done}
+    />,
+  );
+  expect(screen.queryByLabelText('Glucose value')).toBeNull();
+  expect(screen.getAllByRole('button', { name: /Edit/ })).toHaveLength(4);
+  click(/After lunch/);
+  expect(screen.queryByLabelText('Glucose value')).toBeNull();
+  click('Cancel');
+  expect(request).not.toHaveBeenCalled();
+  click(/After lunch/);
+  click('Continue to edit');
+  expect(screen.queryByText('Delete reading')).toBeNull();
+  fill('130');
+  click('Save');
+  await waitFor(() => expect(done).toHaveBeenCalledOnce());
+  expect(request).toHaveBeenCalledWith(
+    '/readings/2',
+    expect.objectContaining({ method: 'PATCH' }),
+  );
+});
+it('disables future time choices today but leaves earlier hours available', () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  try {
+    vi.setSystemTime(new Date('2026-10-15T11:43:30Z'));
+    render(
+      <Editor
+        draft={{ date, slot: 'lunch' }}
+        today={date}
+        timezone="Asia/Kolkata"
+        done={vi.fn()}
+        close={vi.fn()}
+      />,
+    );
+    click(/^Time,/);
+    const disabled = (name: string) =>
+      screen.getByRole('button', { name }).hasAttribute('disabled');
+    expect(disabled('Hour 18')).toBe(true);
+    click('Hour 17');
+    expect(disabled('Minute 14')).toBe(true);
+    expect(disabled('Minute 13')).toBe(false);
+    click('Hour 16');
+    expect(disabled('Minute 59')).toBe(false);
+  } finally {
+    vi.useRealTimers();
+  }
 });
