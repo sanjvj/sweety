@@ -33,8 +33,9 @@ For the full suite use a disposable database. The following Bash subshell expect
 
 | Suite | Tests | What it proves |
 |---|---:|---|
+| [Consent and pagination](../packages/shared/tests/care.test.ts) | 3 | Role checks, expiry at exactly 24 hours and page windows |
 | [Demo samples](../packages/shared/tests/demo.test.ts) | 1 | Valid slots, gaps, leap day and reproducible data |
-| [Demo access](../apps/api/tests/demo.test.ts) | 1 | Repeated seeding, approved roster, role checks and preserving edited samples |
+| [Demo access](../apps/api/tests/demo.test.ts) | 1 | Repeated seeding, approved roster, role checks and preserving edits, stale approvals, primary transfer and revoked report access |
 | [Registration](../packages/shared/tests/auth.test.ts) | 5 | Normalization, short or mismatched passwords, byte limit and timezone handling |
 | [Reading schema](../packages/shared/tests/reading.test.ts) | 21 | Required value, accepted boundaries, malformed values, date and leap day, slot, time, note and unknown field handling |
 | [Database](../packages/database/tests/database.test.ts) | 2 | Concurrent slot collision, different owners, edit conflict, range checks, primary and temporary grant constraints |

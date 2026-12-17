@@ -201,19 +201,16 @@ stateDiagram-v2
 
 Expired is derived, not a stored enum. Access requires approved status, the exact patient/doctor pair and either an ongoing grant or server time strictly earlier than expiresAt. At equality deny access. The worker never decides whether someone can read a report.
 
-| Proposed operation | Actor, guard and state change |
-|---|---|
-| POST /access-requests | Doctor submits patientCode and temporary flag. Match exact code. Create pending or reset a terminal pair, clearing old timestamps and primary. No records returned. |
-| GET /access-requests | Only the participant's incoming or outgoing requests. Show identity and duration necessary to decide. |
-| POST /access-requests/:counterpartyId/approve or /decline | Patient acting on their pending pair. Approval sets server timestamp and expiry when temporary. Decline grants nothing. |
-| POST /access-requests/:counterpartyId/cancel | Requesting doctor only, pending state required. |
-| GET /care-team | Patient's connected doctors, access type, primary designation and expiration. |
-| PUT /care-team/primary | Patient selects an active ongoing doctor. Clear previous and set new primary atomically. Keep the old relationship unless separately revoked. |
-| DELETE /care-team/:doctorId | Patient confirms revocation. Mark revoked, set revokedAt and clear primary together. Preserve readings and other grants. |
-| GET /patients | Doctor's active assigned list. Search only within authorized results. |
-| GET /patients/:patientId/reports | Doctor supplies date and period. Check current grant before reuse of the report service. No clinician journal write route. |
+The [care router](../apps/api/src/care.ts) serves both roles. The session determines the actor and restricts demo users to other demo identities. The database gives each relationship a version UUID. The patient row is locked before checking the current version and applying a transition. A stale decision returns 409, including when the previous request was cancelled and replaced.
 
-Guard transitions with expected state and request timestamp to prevent a stale approval applying to a newer request. The current pair key retains only the latest relationship. A separate audit history belongs to a later migration. Notify both parties of the result after persistence. A pending request visible in the inbox does not override a later cancellation.
+| Route | Contract |
+|---|---|
+| GET /care | Lists pending and active pairs for the caller. Pending doctors see only the code they submitted and request metadata. Approved doctors can search their returned list locally. |
+| POST /care/requests | A doctor supplies patientCode and temporary. Exact matches only. Reset a terminal or expired pair with a fresh version. |
+| POST /care/decisions | Supply counterparty id, version and action. Doctors can cancel pending requests. Patients can approve, decline, revoke or designate an ongoing doctor as primary. Replacing the primary leaves prior access active. |
+| GET /care/reports/:patientId | Supply date and period. A repeatable-read transaction checks the exact grant, expiry and patient-local day before using the same report calculations as the journal. |
+
+Care refreshes on focus and every 15 seconds. An open temporary report also schedules a refresh at expiry. New requests to the API enforce current permissions independently of browser refresh. The latest relationship replaces prior state. A separate audit history remains future work.
 
 ## Report cache and background work
 

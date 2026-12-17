@@ -2,7 +2,7 @@
 
 Sweety is a blood glucose journal for four daily slots. The V1 product lets patients maintain their history and choose which doctors can review it. This educational project is for synthetic information only. It does not provide medical advice or emergency monitoring.
 
-**Current implementation · 17 Dec 2026.** Registration, login, session restoration and logout work against local PostgreSQL. Patients can add, edit and delete their readings, filter paginated history and review daily, month-to-date and previous-month reports. Local demo accounts include an approved patient list for doctors. Doctor reports, consent management, notifications and hosting remain planned.
+**Current implementation · 17 Dec 2026.** Registration, login, session restoration and logout work against local PostgreSQL. Patients can add, edit and delete their readings, filter paginated history and review daily, month-to-date and previous-month reports. Patients manage access in Care. Approved doctors can search their patients and open read-only reports. Notifications and hosting remain planned.
 
 **Running application** · [Desktop summary](docs/screenshots/Desktop.png) · [Mobile summary](docs/screenshots/Mobile.png) · [Add reading](docs/screenshots/Add.png) · [Monthly trend](docs/screenshots/Reports.png)
 
@@ -58,7 +58,9 @@ Run `pnpm db:seed` after migrations in the local review database. It creates thr
 
 Choose **Patient demo** on the sign-in page. Compare Summary, History and Reports. In **Me → Demo settings**, clearing data removes only untouched samples for Asha. Manual entries and edits remain. Loading data fills missing slots. Everyone using this review database shares the same demo accounts, so enter fictional information only.
 
-Sign out and choose **Doctor demo** to see the approved patients and reading counts. Pending and expired assignments are excluded. The full doctor portal is planned separately.
+Open [Care](docs/screenshots/Care.png) for the patient ID, pending requests and connected doctors. Use **Doctor demo** in a separate browser profile to search assigned patients and view daily notes and monthly trends. To try a fresh request for Asha, first revoke Dr Ananya Sen in Care. Enter Asha’s ID in the doctor portal, choose ongoing or 24-hour access and send. Approve on the patient side, then refresh the doctor list. Demo doctors can request access only to demo patients.
+
+In History, select a [page number](docs/screenshots/Pagination.png) or type a number into Go to page and press Enter. Applying or clearing filters returns to page one.
 
 ## Verification and collaboration
 
