@@ -1,0 +1,115 @@
+.journal .bell {
+  display: grid;
+  place-items: center;
+  position: relative;
+  border-radius: 50%;
+  background: var(--color-paper);
+  border: 1px solid var(--color-rule);
+  width: 44px;
+  flex: none;
+}
+.journal .bell svg {
+  width: 21px;
+}
+.bell b {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  border-radius: 20px;
+  min-width: 20px;
+  padding: 1px 5px;
+  background: var(--color-primary);
+  color: var(--color-oncoral);
+  font-size: 12px;
+}
+dialog.inbox {
+  width: min(440px, 96vw);
+  max-width: none;
+  max-height: 85dvh;
+  overscroll-behavior: contain;
+  background: var(--color-page);
+  padding: 0 18px 20px;
+  border-radius: 24px;
+}
+.inbox::backdrop {
+  background: var(--color-overlay);
+}
+.inbox header:first-child {
+  position: sticky;
+  top: 0;
+  background: var(--color-page);
+  padding-block: 12px;
+  z-index: 1;
+}
+.inbox h3,
+.inbox time {
+  color: var(--color-muted);
+  font-size: 0.85rem;
+}
+.inbox h3 {
+  margin: 16px 0 8px;
+  font-weight: 600;
+}
+.inbox article {
+  background: var(--color-paper);
+  margin-bottom: 8px;
+  border-radius: 16px;
+  padding: 12px 16px 4px;
+}
+.inbox footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 32px;
+  font-size: 0.86rem;
+}
+.inbox .message {
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  width: 100%;
+}
+.inbox .message span {
+  overflow-wrap: anywhere;
+}
+.inbox .unread strong::before {
+  content: '';
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  margin-right: 8px;
+}
+.inbox header button,
+.inbox footer button {
+  color: var(--color-primary);
+}
+.journal .contact:focus {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 4px;
+  border-radius: 12px;
+}
+@media (max-width: 600px) {
+  dialog.inbox {
+    width: 100%;
+    margin: auto auto 0;
+    border-radius: 24px 24px 0 0;
+    padding-bottom: max(22px, env(safe-area-inset-bottom));
+  }
+  .journal .tools {
+    gap: 5px;
+  }
+  .journal .tools .theme-toggle {
+    margin: 0;
+  }
+  .journal .titlebar {
+    flex-wrap: wrap;
+  }
+  .clinic .brand picture {
+    width: 86px;
+  }
+  .clinic main > header {
+    flex-wrap: wrap;
+  }
+}

@@ -1,6 +1,7 @@
 import React from 'react';
 
 const paths = {
+  bell: 'M5 10a7 7 0 0 1 14 0v3l2 4H3l2-4zM10 20a2.4 2.4 0 0 0 4 0M12 2v1',
   calendar: 'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2',
   down: 'M6 9l6 6 6-6',
   check: 'M4 12l5 5L20 6',
@@ -15,6 +16,7 @@ const paths = {
   History: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 6v7H7',
   Reports: 'M4 20V12H7V20ZM11 20V7H14V20ZM18 20V3H21V20Z',
   plus: 'M12 3v18M3 12h18',
+  add: 'M12 3 3 8v8l9 5 9-5V8l-9-5ZM3 8l9 5 9-5M12 13v8',
   drop: 'M12 2C8 9 5 11 5 15a7 7 0 1 0 14 0c0-4-3-6-7-13Z',
   email:
     'M3 4.5h18a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-13a1 1 0 0 1 1-1ZM2 6l10 7L22 6',

@@ -1,3 +1,11 @@
+import { Export } from './Export.js';
+import { Analytics } from './Analytics.js';
+import { Reminders } from './Reminders.js';
+import type { CareNotice } from '@sweety/shared';
+import { Inbox } from './Inbox.js';
+import { Pagination } from './Pagination.js';
+import { Care } from './Care.js';
+import { DemoSettings } from '../Demo.js';
 import { Appearance } from '../Appearance.js';
 import { Choice, DatePicker, slotOptions } from './Pickers.js';
 import React, { useEffect, useState } from 'react';
@@ -23,7 +31,7 @@ import './journal.css';
 
 type Edit = (draft: Draft) => void;
 type PageProps = { version: number; retry: () => void; edit: Edit };
-const pages = ['Summary', 'History', 'Reports', 'Me'] as const;
+const pages = ['Summary', 'History', 'Reports', 'Care', 'Me'] as const;
 type Page = (typeof pages)[number];
 function Waiting({ error, retry }: { error: string | undefined; retry: () => void }) {
   return error ? (
@@ -34,11 +42,14 @@ function Waiting({ error, retry }: { error: string | undefined; retry: () => voi
     <section className="paper skeleton" role="status" aria-label="Loading readings" />
   );
 }
-function Row({ entry, edit }: { entry: Entry; edit: Edit }) {
+function Row({ entry, edit }: { entry: Entry; edit: Edit | undefined }) {
+  const Tag = edit ? 'button' : 'div';
   return (
-    <button
+    <Tag
       className="reading"
-      onClick={() => edit({ date: entry.date, slot: entry.slot, entry })}
+      onClick={
+        edit ? () => edit({ date: entry.date, slot: entry.slot, entry }) : undefined
+      }
     >
       <span className={entry.slot}>
         <Icon name={entry.slot} />
@@ -51,7 +62,7 @@ function Row({ entry, edit }: { entry: Entry; edit: Edit }) {
       <b>
         {entry.value} <small>mg/dL</small>
       </b>
-    </button>
+    </Tag>
   );
 }
 function History({ version, retry, edit, today }: PageProps & { today: string }) {
@@ -66,7 +77,8 @@ function History({ version, retry, edit, today }: PageProps & { today: string })
     version,
   );
   useEffect(() => {
-    if (data && !data.items.length && page > 1) setPage((p) => p - 1);
+    if (data && !data.items.length && page > 1)
+      setPage(Math.max(1, Math.ceil(data.total / data.limit)));
   }, [data, page]);
   return (
     <>
@@ -134,29 +146,30 @@ function History({ version, retry, edit, today }: PageProps & { today: string })
               ))}
             </section>
           ))}
-          <header>
-            <button onClick={() => setPage(page - 1)} disabled={page === 1}>
-              Previous
-            </button>
-            <span>
-              Page {page} · {data.total} {data.total === 1 ? 'reading' : 'readings'}
-            </span>
-            <button
-              disabled={page * data.limit >= data.total}
-              onClick={() => setPage(page + 1)}
-            >
-              Next
-            </button>
-          </header>
+          <Pagination page={page} limit={data.limit} total={data.total} go={setPage} />
         </>
       )}
     </>
   );
 }
-function Reports({ version, retry, edit, date }: PageProps & { date: string }) {
+export function Reports({
+  name,
+  choose,
+  version,
+  retry,
+  edit,
+  date,
+  endpoint = '/reports',
+}: Omit<PageProps, 'edit'> & {
+  date: string;
+  name: string;
+  choose: (day: string) => void;
+  edit?: Edit;
+  endpoint?: string;
+}) {
   const [period, setPeriod] = useState<Period>('daily');
   const { data, error } = useResource(
-    '/reports?date=' + date + '&period=' + period,
+    endpoint + '?date=' + date + '&period=' + period,
     reportResult,
     version,
   );
@@ -173,6 +186,9 @@ function Reports({ version, retry, edit, date }: PageProps & { date: string }) {
         <Waiting error={error} retry={retry} />
       ) : (
         <>
+          {data.count > 0 && (
+            <Export key={endpoint + period + date} report={data} name={name} />
+          )}
           <p className="period">
             {displayDate(data.start)}
             {data.end !== data.start ? ' – ' + displayDate(data.end) : ''}
@@ -180,7 +196,7 @@ function Reports({ version, retry, edit, date }: PageProps & { date: string }) {
           {!data.count ? (
             <section className="paper">
               <h2>No readings for this period</h2>
-              <p>0 readings. Select another date or add an entry.</p>
+              <p>0 readings. Select another date.</p>
             </section>
           ) : (
             <>
@@ -215,6 +231,15 @@ function Reports({ version, retry, edit, date }: PageProps & { date: string }) {
               )}
             </>
           )}
+          <Analytics
+            report={data}
+            anchor={date}
+            choose={(day) => {
+              setPeriod('daily');
+              choose(day);
+              window.scrollTo(0, 0);
+            }}
+          />
         </>
       )}
     </>
@@ -230,7 +255,7 @@ function Summary({
   edit: Edit;
   today: boolean;
 }) {
-  const { rows, latest, trend } = dayView(summary);
+  const { rows, latest, trend, comparison } = dayView(summary);
   return (
     <div className="summary-layout">
       <section className="paper latest">
@@ -247,6 +272,17 @@ function Summary({
               {latest.value} <small>mg/dL</small>
             </div>
             <p>{slotLabels[latest.slot]}</p>
+            {comparison && (
+              <p>
+                {comparison.delta === 0
+                  ? 'Same value as'
+                  : Math.abs(comparison.delta) +
+                    ' mg/dL ' +
+                    (comparison.delta > 0 ? 'higher' : 'lower') +
+                    ' than'}{' '}
+                the same slot on {displayDate(comparison.date)}
+              </p>
+            )}
           </>
         ) : (
           <>
@@ -284,10 +320,44 @@ function Summary({
         })}
       </section>
       <Trend key={summary.date} points={trend} />
+      <section className="paper glucose-guide">
+        <h2>General glucose ranges</h2>
+        <dl>
+          <div>
+            <dt>Before a meal</dt>
+            <dd>80–130 mg/dL</dd>
+          </div>
+          <div>
+            <dt>Two hours after the start of a meal</dt>
+            <dd>Below 180 mg/dL</dd>
+          </div>
+          <div>
+            <dt>Low blood sugar</dt>
+            <dd>Below 70 mg/dL</dd>
+          </div>
+        </dl>
+        <p>
+          <strong>Your targets may be different.</strong> Age, health conditions,
+          medications and other factors can affect your targets. Ask your doctor which
+          targets apply to you.
+        </p>
+        <p>
+          Meal slots don’t establish elapsed time. Sweety tracks readings and does not
+          provide medical advice or emergency monitoring.
+        </p>
+        <a
+          href="https://www.cdc.gov/diabetes/treatment/index.html"
+          target="_blank"
+          rel="noreferrer"
+        >
+          CDC guidance on blood sugar
+        </a>
+      </section>
     </div>
   );
 }
 export function Journal({
+  demo,
   name,
   code,
   logout,
@@ -295,12 +365,14 @@ export function Journal({
   busy,
 }: {
   name: string;
+  demo: boolean;
   code: string;
   logout: () => void;
   feedback: React.ReactNode;
   busy: boolean;
 }) {
   const [page, navigate] = useState<Page>('Summary');
+  const [target, setTarget] = useState<CareNotice>();
   const [date, setDate] = useState('');
   const [draft, edit] = useState<Draft>();
   const [version, refresh] = useState(0);
@@ -337,9 +409,12 @@ export function Journal({
             <button
               key={p}
               aria-current={page === p ? 'page' : undefined}
-              onClick={() => navigate(p)}
+              onClick={() => {
+                setTarget(undefined);
+                navigate(p);
+              }}
             >
-              <Icon name={p === 'Me' ? 'person' : p} />
+              <Icon name={p === 'Me' ? 'person' : p === 'Care' ? 'doctor' : p} />
               {p}
             </button>
           ))}
@@ -353,10 +428,27 @@ export function Journal({
           <div>
             <p>{selected ? displayDate(selected) : 'Sweety'}</p>
             <h1>
-              {page === 'History' ? 'Reading history' : page === 'Me' ? 'Account' : page}
+              {page === 'History'
+                ? 'Reading history'
+                : page === 'Me'
+                  ? 'Account'
+                  : page === 'Care'
+                    ? 'Care team'
+                    : page}
             </h1>
           </div>
           <div className="tools">
+            <Inbox
+              open={(item) => {
+                if (item.kind === 'reminder') {
+                  setDate(item.date);
+                  navigate('Summary');
+                  return;
+                }
+                setTarget(item);
+                navigate('Care');
+              }}
+            />
             <Appearance />
             <button
               className="avatar"
@@ -365,25 +457,32 @@ export function Journal({
             >
               {initials}
             </button>
-            {page !== 'Me' && (
+            {page !== 'Me' && page !== 'Care' && (
               <button
                 className="add"
                 aria-label="Add reading"
                 disabled={!data}
                 onClick={add}
               >
-                <Icon name="plus" />
+                <Icon name="add" />
                 <span>Add reading</span>
               </button>
             )}
           </div>
         </header>
         {feedback}
-        {page === 'Me' ? (
+        {demo && (
+          <p className="demo-banner">Shared patient demo · Use fictional data only</p>
+        )}
+        {page === 'Care' ? (
+          <Care key={target?.id} target={target} code={code} />
+        ) : page === 'Me' ? (
           <section className="paper">
             <h2>{name}</h2>
             <p>Patient ID · {code}</p>
             <Appearance settings />
+            <Reminders />
+            {demo && <DemoSettings refresh={retry} />}
             <button onClick={logout} disabled={busy}>
               Sign out
             </button>
@@ -423,7 +522,7 @@ export function Journal({
             ) : page === 'History' ? (
               <History {...props} today={data.today} />
             ) : (
-              <Reports {...props} date={data.date} />
+              <Reports name={name} choose={setDate} {...props} date={data.date} />
             )}
           </>
         )}

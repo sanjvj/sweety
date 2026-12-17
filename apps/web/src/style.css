@@ -382,3 +382,112 @@ button.theme-toggle,
     right: 8px;
   }
 }
+.demo-settings,
+.demo-list,
+.journal .demo-banner {
+  background: var(--color-wash);
+  color: var(--color-ink);
+  border-radius: 18px;
+  padding: 18px;
+  margin-block: 12px;
+}
+.journal .demo-banner {
+  margin: 0;
+  padding: 10px 16px;
+  font-size: 0.9rem;
+}
+.demo-settings > div,
+.demo-list article {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+.demo-settings h2,
+.demo-list h2 {
+  font-weight: 700;
+  font-size: 1.2rem;
+  margin-bottom: 8px;
+}
+.demo-settings button,
+.demo-list article {
+  padding: 10px 14px;
+  background: var(--color-paper);
+  border-radius: 14px;
+}
+.demo-list p {
+  font-size: 0.85rem;
+  color: var(--color-muted);
+}
+
+.status-page {
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: var(--color-page);
+}
+.status-page section {
+  width: min(100%, 440px);
+  padding: clamp(24px, 5vw, 44px);
+  background: var(--color-paper);
+  border: 1px solid var(--color-rule);
+  border-radius: 28px;
+}
+.status-page .brand {
+  margin-bottom: 36px;
+}
+.status-page .brand picture {
+  width: 136px;
+}
+.status-page .curve {
+  display: none;
+}
+.status-page strong {
+  font-size: 1rem;
+  color: var(--color-danger);
+}
+.status-page h1 {
+  font-size: clamp(26px, 5vw, 34px);
+  font-weight: 720;
+  letter-spacing: -0.045em;
+  line-height: 1.12;
+  margin-top: 8px;
+}
+.status-page p {
+  color: var(--color-muted);
+  margin: 14px 0 24px;
+}
+.status-page .action {
+  display: grid;
+  place-items: center;
+  background: var(--color-primary);
+  color: var(--color-oncoral);
+  border-radius: 14px;
+}
+.status-page .skeleton {
+  min-height: 88px;
+  border-radius: 14px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton {
+    background: linear-gradient(
+      105deg,
+      var(--color-rail) 30%,
+      var(--color-paper) 50%,
+      var(--color-rail) 70%
+    );
+    background-size: 300% 100%;
+    animation: loading 1.8s linear infinite;
+  }
+  @keyframes loading {
+    from {
+      background-position: 100% 0;
+    }
+    to {
+      background-position: 0 0;
+    }
+  }
+}

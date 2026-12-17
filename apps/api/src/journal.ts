@@ -1,3 +1,4 @@
+import { cachedReport, type ReportCache } from './report-cache.js';
 import express from 'express';
 import { Prisma, PrismaClient } from '@sweety/database';
 import {
@@ -7,6 +8,8 @@ import {
   localDay,
   occupiedMessage,
   patchSchema,
+  comparisonRange,
+  reportInsights,
   periodRange,
   readingId,
   readingSchema,
@@ -81,7 +84,7 @@ function patientOnly(db: PrismaClient, endpoint: Endpoint): express.RequestHandl
   };
 }
 
-function serialize(row: Prisma.ReadingGetPayload<object>) {
+export function serialize(row: Prisma.ReadingGetPayload<object>) {
   return entrySchema.parse({
     id: row.id,
     date: row.date.toISOString().slice(0, 10),
@@ -160,12 +163,15 @@ async function mutate(
   );
   if (conflict) throw new Problem(409, conflict);
   const row = id
-    ? await tx.reading.update({ where: { id, patientId }, data })
+    ? await tx.reading.update({
+        where: { id, patientId },
+        data: { ...data, fixture: false },
+      })
     : await tx.reading.create({ data: { patientId, ...data } });
   return serialize(row);
 }
 
-export function journal(db: PrismaClient): express.Router {
+export function journal(db: PrismaClient, cache?: ReportCache): express.Router {
   const router = express.Router();
   const write = patientOnly(db, async (req, res, ctx) => {
     const result = await db.$transaction((tx) => mutate(tx, req, ctx));
@@ -255,6 +261,46 @@ export function journal(db: PrismaClient): express.Router {
         throw new Problem(400, 'Choose a valid report date and period.');
       const { date, period } = parsed.data;
       if (date > today) throw new Problem(400, 'Date cannot be in the future.');
+      res.json(
+        await db.$transaction((tx) => readReport(tx, patientId, date, period, cache), {
+          isolationLevel: 'RepeatableRead',
+        }),
+      );
+    }),
+  );
+  return router;
+}
+
+export async function readReport(
+  db: Prisma.TransactionClient,
+  patientId: string,
+  date: string,
+  period: Parameters<typeof periodRange>[1],
+  cache?: ReportCache,
+) {
+  // Read the revision and rows in the same database snapshot. A concurrent edit
+  // advances the revision, so this result can never overwrite the newer key.
+  const patient = await db.patient.findUniqueOrThrow({
+    where: { id: patientId },
+    select: {
+      reportRevision: true,
+      user: { select: { createdAt: true, demoKey: true, timezone: true } },
+    },
+  });
+  const { timezone, demoKey } = patient.user;
+  const today = localDay(timezone);
+  return cachedReport(
+    cache,
+    {
+      patientId,
+      revision: patient.reportRevision,
+      demo: demoKey !== null,
+      timezone,
+      today,
+      date,
+      period,
+    },
+    async () => {
       const range = periodRange(date, period);
       const readings = (
         await db.reading.findMany({
@@ -265,10 +311,34 @@ export function journal(db: PrismaClient): express.Router {
           orderBy,
         })
       ).map(serialize);
-      res.json(
-        reportResult.parse({ ...range, period, readings, ...statistics(readings) }),
+      const comparison = comparisonRange(date, period);
+      const prior = await db.reading.findMany({
+        where: {
+          patientId,
+          date: { gte: new Date(comparison.start), lte: new Date(comparison.end) },
+        },
+        select: { value: true },
+      });
+      const first = await db.reading.findFirst({
+        where: { patientId },
+        orderBy: { date: 'asc' },
+        select: { date: true },
+      });
+      const insights = reportInsights(
+        readings,
+        prior,
+        localDay(timezone, patient.user.createdAt),
+        first?.date.toISOString().slice(0, 10),
+        today,
+        range,
       );
-    }),
+      return reportResult.parse({
+        ...range,
+        period,
+        readings,
+        insights,
+        ...statistics(readings),
+      });
+    },
   );
-  return router;
 }

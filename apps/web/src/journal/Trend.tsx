@@ -85,9 +85,7 @@ export function Trend({
                         onMouseEnter={() => setProbe(date)}
                         onClick={() => setProbe(date)}
                       >
-                        <title>
-                          {displayDate(date)} · {value} mg/dL
-                        </title>
+                        <title>{`${displayDate(date)} · ${value} mg/dL`}</title>
                       </circle>
                     </>
                   )}

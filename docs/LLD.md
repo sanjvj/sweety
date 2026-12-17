@@ -178,8 +178,8 @@ Proposed daily response for one recorded value:
 
 - Response end is inclusive. Format average with one fractional digit, including 126.0. Divide the raw sum by count and round once. Do not average rounded daily averages. For zero rows return count 0, null statistics and an empty list.
 - Group chart series by date. For a day with 98, 142 and 126, the daily point is 122.0 while the latest lunch entry is 126. Missing days and slot observations remain null. Never interpolate absent values as measured data.
-- Calculate each slot mean from that slot's observations only. Proposed comparison is 100 × (current − previous) / previous using unrounded means. Hide it when either mean is unavailable or the denominator is zero.
-- **Proposed tracking start** is the earlier of registration-local date and earliest recorded date. Intersect that start with the report dates and yesterday. This counts gaps after a backfill and can change historical consistency when the earliest entry is deleted. Confirm this tradeoff before implementation. Return unavailable when there are no eligible dates. Otherwise divide eligible entries by four times eligible dates and display a percentage with counts.
+- Calculate each slot mean from that slot's observations only. Comparison is 100 × (current − previous) / previous using unrounded means. Hide it when either mean is unavailable or the denominator is zero.
+- **Tracking start** is the earlier of registration-local date and earliest recorded date. Intersect that start with the report dates and yesterday. This counts gaps after a backfill and can change historical consistency when the earliest entry is deleted. The API computes the denominator, prior mean and percentage change in the same snapshot as the entries. The insights object is included in the v2 report cache. Return unavailable when there are no eligible dates. Otherwise divide eligible entries by four times eligible dates and display a percentage with counts.
 - To compute a streak, start today when complete, otherwise yesterday. Count backwards while every day has all four slots. Stop at the first missing or incomplete day. A seven-day chart is not a seven-day limit on streak calculation.
 - **Proposed latest rule** uses last occupied slot in daily order when times are incomplete. If every entry has a measurement time, use latest time with slot order as tie-breaker. Never present entry creation time as measured time.
 
@@ -201,25 +201,26 @@ stateDiagram-v2
 
 Expired is derived, not a stored enum. Access requires approved status, the exact patient/doctor pair and either an ongoing grant or server time strictly earlier than expiresAt. At equality deny access. The worker never decides whether someone can read a report.
 
-| Proposed operation | Actor, guard and state change |
-|---|---|
-| POST /access-requests | Doctor submits patientCode and temporary flag. Match exact code. Create pending or reset a terminal pair, clearing old timestamps and primary. No records returned. |
-| GET /access-requests | Only the participant's incoming or outgoing requests. Show identity and duration necessary to decide. |
-| POST /access-requests/:counterpartyId/approve or /decline | Patient acting on their pending pair. Approval sets server timestamp and expiry when temporary. Decline grants nothing. |
-| POST /access-requests/:counterpartyId/cancel | Requesting doctor only, pending state required. |
-| GET /care-team | Patient's connected doctors, access type, primary designation and expiration. |
-| PUT /care-team/primary | Patient selects an active ongoing doctor. Clear previous and set new primary atomically. Keep the old relationship unless separately revoked. |
-| DELETE /care-team/:doctorId | Patient confirms revocation. Mark revoked, set revokedAt and clear primary together. Preserve readings and other grants. |
-| GET /patients | Doctor's active assigned list. Search only within authorized results. |
-| GET /patients/:patientId/reports | Doctor supplies date and period. Check current grant before reuse of the report service. No clinician journal write route. |
+The [care router](../apps/api/src/care.ts) serves both roles. The session determines the actor and restricts demo users to other demo identities. The database gives each relationship a version UUID. The patient row is locked before checking the current version and applying a transition. A stale decision returns 409, including when the previous request was cancelled and replaced.
 
-Guard transitions with expected state and request timestamp to prevent a stale approval applying to a newer request. The current pair key retains only the latest relationship. A separate audit history belongs to a later migration. Notify both parties of the result after persistence. A pending request visible in the inbox does not override a later cancellation.
+| Route | Contract |
+|---|---|
+| GET /care | Lists pending and active pairs for the caller. Pending doctors see only the code they submitted and request metadata. Approved doctors can search their returned list locally. |
+| POST /care/requests | A doctor supplies patientCode and temporary. Exact matches only. Reset a terminal or expired pair with a fresh version. |
+| POST /care/decisions | Supply counterparty id, version and action. Doctors can cancel pending requests. Patients can approve, decline, revoke or designate an ongoing doctor as primary. Replacing the primary leaves prior access active. |
+| GET /care/reports/:patientId | Supply date and period. A repeatable-read transaction checks the exact grant, expiry and patient-local day before using the same report calculations as the journal. |
+
+Care refreshes on focus and every 15 seconds. An open temporary report also schedules a refresh at expiry. New requests to the API enforce current permissions independently of browser refresh. The latest relationship replaces prior state. A separate audit history remains future work.
 
 ## Report cache and background work
 
-**Proposed cache protocol.** Resolve the session and current grant in PostgreSQL first. Fetch the current revision. Build a key from environment, demo context, projection version, patient, revision, local today, timezone, period and selected date. Cache only data common to authorized viewers. Keep identity, role actions and permission state outside cached results. Validate hits. On a miss compute from a consistent snapshot and store under the observed revision with bounded expiry. Never publish an older result under a newer revision. A temporary Redis failure falls back to PostgreSQL. Clear client data on logout or loss of permission. Revision changes must also cover edits and deletions of notes.
+**[Report cache](../apps/api/src/report-cache.ts).** Resolve the session and current grant in PostgreSQL first. Fetch the current revision. Build a key from environment, demo context, projection version, patient, revision, local today, timezone, period and selected date. Cache only data common to authorized viewers. Keep identity, role actions and permission state outside cached results. Validate hits. On a miss compute from a consistent snapshot and store under the observed revision for 300 seconds. Never publish an older result under a newer revision. The API uses a dedicated client with a 100 ms command timeout and no offline queue. An unavailable client or invalid cache payload falls back to PostgreSQL. An unsuccessful cache write returns the computed result. Clear client data on logout or loss of permission. Revision changes must also cover edits and deletions of notes.
 
-**Proposed additional storage.** Preferences keyed by user hold onboarding completion, appearance, reminder enablement and local time. Notification rows need ID, recipient, kind, event reference, creation time, read time and deduplication key. A unique recipient/event key prevents duplicate reminders. Review requests, if implemented, reference patient and current primary doctor with requested and reviewed instants. These tables do not exist yet.
+**Care inbox.** The grant transition and notification insert commit together. The unique recipient, version and kind tuple prevents duplicate events. Requests and cancellations go to patients. Approvals, refusals, revocations and primary changes go to doctors. Temporary approvals schedule a row for each participant at expiry. Earlier revocation deletes future expiry rows. Visibility is based on server time and never grants permission.
+
+GET /care/notifications returns the session recipient’s visible rows newest first. POST /care/notifications accepts either a single notification ID in `id` or `{"all":true}`. Both operations exclude future rows. The UI groups events by browser-local date and compares the event version to current Care data before focusing a request. The API checks the original version again on any decision. No glucose values or notes are stored in notifications.
+
+**Reminder storage.** Patient reminder settings are stored on Patient. GET and POST /care/reminder resolve the patient from the session. The API accepts a boolean reminderEnabled and a 24-hour HH:mm reminderTime. Reminder notifications use a patient-local reminderDate with a unique patient/date pair. A SQL constraint requires a patient recipient and excludes doctor links for these rows.
 
 ```mermaid
 sequenceDiagram
@@ -243,6 +244,22 @@ sequenceDiagram
   API-->>Web: Inbox
 ```
 
-Use the existing strict reminder schema with patientId and date. Proposed catch-up policy sends once after the due time during the same local date, skips stale past dates and deduplicates repeated local hours. Retry transient failures with a bound. Log only outcome and anonymous job metadata. Use distinct queue and cache key spaces, bounded cache expiry and queue-safe memory settings. Test command use before scheduling a hosted worker.
+Use the existing strict reminder schema with patientId and date. The catch-up policy sends once after the due time during the same local date, skips stale past dates and deduplicates repeated local hours. Retry transient failures with a bound. Log only outcome and anonymous job metadata. Use distinct queue and cache key spaces, bounded cache expiry and queue-safe memory settings. Test command use before scheduling a hosted worker.
 
-Proposed interface includes GET and PATCH /preferences, GET /notifications, POST /notifications/:id/read and POST /notifications/read-all. Scope all reads and updates to the session recipient. A review request and Mark reviewed require the current primary relationship. Marking a notification read never approves a request or acknowledges a medical review.
+The proposed preferences interface includes GET and PATCH /preferences. Scope all reads and updates to the session recipient. A review request and Mark reviewed require the current primary relationship. Marking a notification read never approves a request or acknowledges a medical review.
+
+### Primary doctor review
+
+`POST /care/reviews` accepts the other account’s ID and access version. A patient sends `action=request` with the previous review ID or null on first use. This prevents a delayed retry from reopening a completed request. A doctor sends `action=complete` with the outstanding review ID and the report revision displayed in Care. Invalid input returns 400. A stale revision, wrong role or missing active primary grant returns 409. Reload Care before retrying.
+
+The transaction locks the patient row shared by reading writes and grant changes. It writes the latest review state on AccessGrant and inserts a notification for the opposite party using the review ID as its event version. A new request replaces completed state. Revocation and reassignment clear it. The inbox retains past events. The current grant version remains independent so requesting review cannot invalidate an access decision.
+
+Care lists outstanding requests first. Their seven-day trend ends today in the patient’s time zone. A changed report revision flags journal changes after acknowledgment, including edits and deletions. This is a journal-level acknowledgment, with no assertion that individual entries were examined.
+
+### Account recovery
+
+POST /auth/forgot accepts a normalized email. For a valid address the response is JSON null, regardless of account eligibility. A conditional update replaces a non-demo account’s reset digest at most once per minute. The API generates 32 random bytes and stores a SHA-256 digest and expiration. Delivery runs after the response. Failures clear only the matching digest. The trusted website origin comes from server configuration. The browser reads the URL fragment into memory and removes it from history. Reloading requires reopening the message.
+
+POST /auth/reset accepts the token, password and confirmation. It checks eligibility before bcrypt work and repeats the digest and expiration conditions when writing. The winning transaction replaces the password, clears reset state and deletes all sessions. A concurrent login locks the user and checks the password hash again before creating its session. The client requires a fresh login.
+
+The two endpoints share a per-process limit of 20 attempts per client IP in 15 minutes. Before scaling, move this limit to shared storage and verify reverse proxy address handling. Add durable delivery retries and monitoring for a hosted service.

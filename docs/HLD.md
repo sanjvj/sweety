@@ -19,10 +19,13 @@ flowchart LR
   API -->|Prisma| DB[(PostgreSQL 16 in Compose)]
   Shared[Shared TypeScript and Zod] --> Web
   Shared --> API
-  Shared --> Parser[Reminder payload parser]
+  Shared --> Worker[Daily reminder worker]
+  Worker --> DB
+  Worker <-->|BullMQ| Redis[(Redis 7)]
+  API <-->|Reports| Redis
 ```
 
-React renders account forms and the patient journal. Vite proxies `/auth`, `/readings` and `/reports` to port 3000. Express resolves the patient from the session and queries PostgreSQL directly. Reports are computed on request. There is no live cache yet. `GET /health` is a direct API liveness check and says nothing about database readiness. PostgreSQL listens on host loopback port 55432 and persists in a named volume. Compose currently starts PostgreSQL only. The worker package validates a payload and exits. No queue consumer or scheduler is running.
+React renders account forms and the patient journal. Vite proxies `/care`, `/auth`, `/readings` and `/reports` to port 3000. Express resolves the patient from the session and queries PostgreSQL directly. Reports use a five-minute Redis cache after authorization. Cache misses and Redis failures use PostgreSQL. `GET /health` is a direct API liveness check and says nothing about database readiness. PostgreSQL listens on host loopback port 55432 and persists in a named volume. Compose also starts Redis for BullMQ. The separate worker scans eligible accounts, consumes jobs and writes to the existing inbox.
 
 ### Workspace ownership
 
@@ -69,7 +72,7 @@ flowchart TB
 
 **Service boundary.** Resolve the session for each protected operation. The API authorizes the action and patient before reading a cached result. Use explicit response projections. A patient's grant to one doctor never extends to a second account. Date comparisons for reports use patient time. Elapsed access uses server instants.
 
-**Persistence boundary.** PostgreSQL owns profiles, credentials, sessions, journal entries and grants. Future preference, review and notification tables belong here. Redis can accelerate reports and transport jobs. A cache entry cannot establish either the existence of a session or an active grant.
+**Persistence boundary.** PostgreSQL owns profiles, credentials, sessions, journal entries and grants. Patient reminder preferences, review state on the primary grant and inbox notifications also live here. Review actions and their notices commit together in PostgreSQL. Redis can accelerate reports and transport jobs. A cache entry cannot establish either the existence of a session or an active grant.
 
 **Demo boundary.** Keep development, automated tests, isolated reviewer demos and real accounts separate. The proposed hosted demo uses a separate data namespace or database with restricted provisioning. Prove isolation including caches, queued work, reset operations and exports before wiring public shortcuts. A documented local seed path is necessary even when hosting fails.
 
@@ -105,7 +108,7 @@ sequenceDiagram
   end
 ```
 
-The proposed revision scheme invalidates every old aggregate for one patient, including previous-month views anchored in the following month. It sacrifices some cache reuse to avoid fragile lists of affected keys. Bound retention with expiry. The UI must refresh both source and destination days even when the current screen shows only one.
+The revision scheme invalidates every old aggregate for one patient, including previous-month views anchored in the following month. It sacrifices some cache reuse to avoid fragile lists of affected keys. Bound retention with expiry. The UI must refresh both source and destination days even when the current screen shows only one.
 
 ### C. Doctor consent and report access
 
@@ -161,3 +164,18 @@ Use short-lived feature branches and conventional commits. Run checks on PRs and
 | New release fails smoke test | Mark deployment failed, keep or restore compatible version and record the failure. | Rehearsed rollout and rollback |
 
 Operational signals should cover request duration, status categories, database readiness, cache hits and fallbacks, queue lag, retries and delivery counts. Use aggregate counts and request IDs. Exclude credentials, cookies, email, patient codes, identifiers in URLs, values, free text and request bodies. These are planned controls. Current CI success does not establish production readiness.
+
+### Local Compose deployment
+
+```mermaid
+flowchart LR
+  Browser -->|localhost 8080| Web[Nginx and React assets]
+  Web -->|API paths| API[Express]
+  API --> DB[(PostgreSQL)]
+  API --> Cache[(Redis)]
+  Worker[BullMQ worker] --> Cache
+  Worker --> DB
+  Migration[One-time Prisma migration] --> DB
+```
+
+Nginx serves static assets and preserves the application’s same-origin session cookie. Missing document paths return the built 404 page. Only the proxy reaches the API on the Compose network. Both Node processes resolve Redis by service name. The migration job starts after database readiness. The worker and API start after migration success and Redis readiness. The worker updates a local timestamp after a successful database scan and queue query. The API health probe checks session lookup. The web probe calls Express through Nginx.

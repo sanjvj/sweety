@@ -6,7 +6,7 @@
 
 Run the README setup through Prisma generation. Run `pnpm lint` for ESLint and Prettier and `pnpm typecheck` to build shared artifacts and check packages. Then `pnpm test` runs Vitest and `pnpm build` builds the workspace. The database flag is opt-in. Plain unit runs do not establish that the migration or API works.
 
-For the full suite use a disposable database. The following Bash subshell expects the local Compose service from the README, a trusted .env and PostgreSQL client utilities. It creates a fresh database, applies both migrations and removes only the database it successfully created. Never run this against hosted data. The integration tests insert synthetic rows.
+For the full suite use a disposable database. The following Bash subshell expects the local PostgreSQL and Redis Compose services from the README, a trusted .env and PostgreSQL client utilities. It creates a fresh database, applies all migrations and removes only the database it successfully created. Never run this against hosted data. The integration tests insert synthetic rows.
 
 ```bash
 (
@@ -24,7 +24,7 @@ For the full suite use a disposable database. The following Bash subshell expect
   pnpm db:migrate
   pnpm lint
   pnpm typecheck
-  SWEETY_DB_TEST=1 pnpm test
+  SWEETY_DB_TEST=1 SWEETY_REDIS_TEST=1 pnpm test
   pnpm build
 )
 ```
@@ -33,12 +33,20 @@ For the full suite use a disposable database. The following Bash subshell expect
 
 | Suite | Tests | What it proves |
 |---|---:|---|
+| [Reminder eligibility](../packages/shared/tests/reminders.test.ts) | 2 | Due minute, midnight, incomplete and complete days, disabled settings and malformed time |
+| [Worker](../apps/worker/tests/reminders.test.ts) | 1 | PostgreSQL scan, stale and disabled jobs, fourth reading before delivery and simultaneous retries. Use the README walkthrough for live Redis delivery. |
+| [Inbox](../packages/shared/tests/inbox.test.ts) | 2 | Day grouping across local midnight and explicit read actions. The demo HTTP test also checks recipient isolation, read state, stale requests and expiry cancellation. |
+| [Consent and pagination](../packages/shared/tests/care.test.ts) | 3 | Role checks, expiry at exactly 24 hours and page windows |
+| [Demo samples](../packages/shared/tests/demo.test.ts) | 1 | Valid slots, gaps, leap day and reproducible data |
+| [Demo access](../apps/api/tests/demo.test.ts) | 1 | Repeated seeding, approved roster, role checks and preserving edits, stale approvals, primary transfer and revoked report access |
 | [Registration](../packages/shared/tests/auth.test.ts) | 5 | Normalization, short or mismatched passwords, byte limit and timezone handling |
 | [Reading schema](../packages/shared/tests/reading.test.ts) | 21 | Required value, accepted boundaries, malformed values, date and leap day, slot, time, note and unknown field handling |
 | [Database](../packages/database/tests/database.test.ts) | 2 | Concurrent slot collision, different owners, edit conflict, range checks, primary and temporary grant constraints |
 | [HTTP authentication](../apps/api/tests/auth.test.ts) | 1 | Reject role injection, register, reject duplicate and wrong password, restore viewer and invalidate on logout |
+| [Analytics](../packages/shared/tests/analytics.test.ts) | 2 | Comparison ranges, leap years, backfills, gaps and incomplete days |
 | [Journal rules](../packages/shared/tests/journal.test.ts) | 12 | Date ranges, daily trends, statistics, slot selection and completed-day streaks |
-| [Journal HTTP](../apps/api/tests/journal.test.ts) | 4 | Ownership, invalid input, concurrent inserts, revisions, updates, deletion and report cutoffs |
+| [Report cache](../apps/api/tests/report-cache.test.ts) | 3 | Key scope, Redis failure, malformed payloads, reuse, expiry and revision changes |
+| [Journal HTTP](../apps/api/tests/journal.test.ts) | 5 | Cache invalidation on moves and note edits. Ownership, invalid input, concurrent inserts, revisions, updates, deletion and report cutoffs |
 
 **Browser regression check.** Register a fictional patient. Submit a blank reading, correct it and save. Try the same slot again and verify the conflict. Filter History to one slot, edit the value and confirm the filter persists. Delete the last matching item, check the filtered empty state and clear filters. Compare three values of 98, 142 and 126 with a daily average of 122.0. Check an empty previous month. Interrupt a report request and verify Retry recovers. Review [screenshots](../README.md) at desktop and mobile widths.
 
@@ -79,3 +87,29 @@ Each test can contain multiple assertions. The database and HTTP suites require 
 - [ ] Verify development preview and production separation, deployment recovery and ₹0 constraints. Describe unsupported features plainly.
 - [ ] Revisit optional notes, printing, manual review and forgot-password delivery. Move incomplete work to the roadmap.
 - [ ] Check public history, README commands, .env.example, assumptions, seed instructions, reviewer journey, V2 recommendations, screenshot or walkthrough and release notes. Verify the submitted commit and tag.
+
+### Review requests and educational guidance
+
+Use separate patient and doctor demo sessions. Check that only the primary connection offers Request review. Send one request and refresh Patients. Verify the badge, queue ordering, trend and report access. Mark reviewed once and verify the patient inbox. Edit a reading and check that Care reports a change since review. Switch primary doctors during a second request and confirm the old request can no longer be completed.
+
+Shared tests cover role, expiry, duplicate and same-slot comparison rules. The database-backed demo test checks stale revision rejection, notification delivery, replay protection and reassignment. In Summary confirm that the guide and individual-target note appear together, including on a narrow screen.
+
+### PDF report checks
+
+Run the export component tests with `pnpm test`. For print layout, open both demo roles in separate sessions, send a review request and open that patient in the doctor portal. Save daily, month-to-date and previous-month PDFs from Reports. Compare the name, dates, four statistics and row count with the screen. Check that only the selected report appears, even when the doctor’s seven-day trend is open. Confirm that dark mode produces dark text on white paper. Check the repeated patient and period headings on subsequent pages.
+
+Enable notes on a report containing sample notes and confirm they print. Change periods and verify that notes are excluded again. Use synthetic data for saved examples.
+
+### Password recovery
+
+Run the database-backed auth test for unknown email responses, resend cooldown, expiry, concurrent redemption, session revocation and login with the replacement password. Shared tests cover malformed links, mismatched passwords, byte limits and origin validation. For browser verification, use a regular local account and the private mailbox described in the README. Check that the token disappears from the address bar and that a mismatched confirmation can be corrected. Reopen the used link and confirm rejection. Test actual delivery separately on a configured staging server.
+
+### Reading form and application states
+
+After building shared packages, run `pnpm exec vitest run apps/web/tests` for the frontend suite. The standard root test command includes it. Reading tests use the actual form, custom pickers and validators. HTTP responses are isolated for repeatable conflict and outage tests. Cover blank and malformed input, both inclusive limits, tomorrow, custom slot selection, notes, save progress, duplicate and daily limits, edit retries and delete confirmation.
+
+For the browser check, navigate directly to a missing nested URL. Confirm HTTP 404 and the home link in light and dark themes. Delay the first session lookup, return a non-JSON gateway failure and retry with a successful response. The opening state, retry page and sign-in screen should appear in sequence. Repeat against the built preview.
+
+### Container smoke test
+
+The Compose CI job starts a fresh stack with the reviewer script. It runs `node scripts/stack-smoke.mjs` through Nginx, verifies a JavaScript asset and the missing-page status, registers a disposable account, checks session restoration and reads a daily report after create, edit and delete. It verifies logout, runs the seed explicitly and signs into the patient demo. Run this test only on disposable data because registration leaves a test account. CI removes the job’s isolated volumes at the end.

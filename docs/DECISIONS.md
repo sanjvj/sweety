@@ -60,3 +60,23 @@ System fonts changed heading shapes and character widths on Linux. Use local Lat
 ### 17 Dec 2026 · GitHub Actions runtime
 
 GitHub reported that the v4 actions relied on its automatic migration from Node 20. Use Node 24 runners for [checkout](https://github.com/actions/checkout/blob/v7.0.1/action.yml), [Node setup](https://github.com/actions/setup-node/blob/v7.2.0/action.yml) and [pnpm setup](https://github.com/pnpm/action-setup/blob/v6.1.1/action.yml). The application verification runtime remains Node 22. Pinning releases requires deliberate upgrades and avoids depending on the temporary runner fallback.
+
+### 17 Dec 2026 · Daily reminder delivery
+
+Added the assignment's BullMQ 5 dependency to the worker and Redis 7 to Compose. The scanner runs inside the worker process. A separate cron service would add deployment work and per-user repeat schedules would need reconciliation after timezone and preference changes. One minute scans are simple for this dataset. At larger scale, index the next due time and process batches. The worker sends only a patient UUID and calendar day through the queue. PostgreSQL is the final duplicate check. See [BullMQ job IDs](https://docs.bullmq.io/guide/jobs/job-ids) and [connection configuration](https://docs.bullmq.io/guide/connections).
+
+### 17 Dec 2026 · Report caching
+
+Declare ioredis 5.11.1 directly in the API, reusing the version installed by BullMQ. The API needs a separate connection with a short command timeout, while the worker waits for reconnection. See [ioredis connection options](https://github.com/redis/ioredis#auto-reconnect). A process-local cache would duplicate entries across API instances. Deleting individual period keys on writes would require tracking every affected range and handling concurrent fills. Revision keys trade cache reuse and up to five minutes of stale storage for straightforward invalidation across all periods. The hash hides identifiers in key names. Redis values contain the actual report and require the same access restrictions as the database.
+
+### 2026-12-17 · Password recovery delivery
+
+Use a private local mailbox for offline development and an optional [Resend HTTPS adapter](https://resend.com/docs/api-reference/emails/send-email) through native fetch. This avoids an SMTP dependency and keeps reset secrets out of the console. Production disables the filesystem fallback. No provider account is provisioned by the repository. See the [OWASP recovery guidance](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html) for the rationale behind generic replies, expiring single-use links and session revocation.
+
+### 2026-12-17 · Reading form interaction tests
+
+Use React Testing Library and its DOM peer with jsdom under Vitest. These are development dependencies only. Static markup tests cannot submit forms, move focus or verify recovery after failed requests. A simulated DOM lets CI exercise those interactions without downloading a browser. jsdom lacks native dialog behavior, so the tests supply only open and close methods. Verify actual focus trapping and layout in Chrome.
+
+### 2026-12-17 · Docker review environment
+
+Use one multi-stage Dockerfile with a shared Node build for the API, migrations and worker. This preserves pnpm workspace links and the Prisma native engine at the cost of extra build tools in the local backend image. Nginx serves only the compiled frontend and proxies API calls. Running Vite in the container would couple reviewers to a development server. Startup migrates automatically, while demo provisioning remains explicit. Local host development still works with only the two infrastructure services.

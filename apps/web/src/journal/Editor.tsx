@@ -66,6 +66,7 @@ export function Editor({
   }
   async function remove(row: Entry) {
     setPending(true);
+    setError('');
     try {
       await journalRequest('/readings/' + row.id, 'DELETE');
       done(row.date, 'Reading deleted');
@@ -89,6 +90,7 @@ export function Editor({
     >
       <form
         hidden={confirm}
+        aria-busy={pending}
         onInput={() => setError('')}
         noValidate
         onSubmit={(e) => {
@@ -105,6 +107,7 @@ export function Editor({
         </header>
         <label className="number">
           <input
+            disabled={pending}
             ref={input}
             name="value"
             aria-label="Glucose value"
@@ -116,7 +119,7 @@ export function Editor({
           />
           mg/dL
         </label>
-        <div className="paper">
+        <div inert={pending} className="paper">
           <div>
             Date
             <DatePicker
@@ -148,7 +151,7 @@ export function Editor({
             <TimePicker name="time" label="Time" value={time} onChange={setTime} />
           </div>
         </div>
-        <section className="note-panel">
+        <section inert={pending} className="note-panel">
           <button
             type="button"
             aria-controls="note-content"
@@ -196,7 +199,14 @@ export function Editor({
           </p>
           <p>This permanently deletes the reading and its note.</p>
           <header>
-            <button autoFocus disabled={pending} onClick={() => setConfirm(false)}>
+            <button
+              autoFocus
+              disabled={pending}
+              onClick={() => {
+                setError('');
+                setConfirm(false);
+              }}
+            >
               Cancel
             </button>
             <button
@@ -204,7 +214,7 @@ export function Editor({
               className="danger"
               onClick={() => void remove(entry)}
             >
-              Delete
+              {pending ? 'Deleting…' : 'Delete'}
             </button>
           </header>
         </section>

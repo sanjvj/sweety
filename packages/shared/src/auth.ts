@@ -27,9 +27,29 @@ export const registerInput = loginInput
     message: 'Passwords must match.',
   });
 export const viewer = z.strictObject({
+  demoKey: z.string().nullable(),
   name: z.string(),
   patient: z.strictObject({ code: z.string() }).nullable(),
   doctor: z.strictObject({ id: z.uuid() }).nullable(),
 });
 export type Viewer = z.infer<typeof viewer>;
 export const authError = z.object({ message: z.string() });
+
+export const forgotInput = z.strictObject({ email });
+export const resetInput = z
+  .strictObject({
+    token: z.string().regex(/^[0-9a-f]{64}$/, 'Invalid reset link. Request a new one.'),
+    password,
+    confirmPassword: z.string(),
+  })
+  .refine((v) => v.password === v.confirmPassword, {
+    message: 'Passwords must match.',
+    path: ['confirmPassword'],
+  });
+export const mailConfig = z.object({
+  APP_ORIGIN: z
+    .url({ protocol: /^https$/ })
+    .refine((value) => new URL(value).origin === value),
+  RESEND_API_KEY: z.string().min(1),
+  RESET_FROM: z.email(),
+});

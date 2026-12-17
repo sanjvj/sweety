@@ -1,3 +1,13 @@
+x-backend: &backend
+  build:
+    context: .
+    target: backend
+  init: true
+  environment: &runtime
+    DATABASE_URL: postgresql://sweety:${POSTGRES_PASSWORD:?Set a local database password}@postgres:5432/sweety
+    REDIS_HOST: redis
+    REDIS_PORT: "6379"
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -6,13 +16,71 @@ services:
       POSTGRES_DB: sweety
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a local database password}
     ports:
-      - "127.0.0.1:55432:5432"
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-55432}:5432"
     volumes:
       - sweety-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U sweety -d sweety"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U sweety -d sweety"]
       interval: 2s
       timeout: 3s
       retries: 30
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--maxmemory-policy", "noeviction"]
+    ports:
+      - "127.0.0.1:${REDIS_HOST_PORT:-56379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  migrate:
+    <<: *backend
+    command: ["pnpm", "db:migrate"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+  api:
+    <<: *backend
+    environment:
+      <<: *runtime
+      PORT: "3000"
+      LOCAL_WEB_PORT: ${WEB_PORT:-8080}
+    depends_on: &ready
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/auth/me').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+  worker:
+    <<: *backend
+    command: ["node", "apps/worker/dist/index.js"]
+    environment:
+      <<: *runtime
+      WORKER_HEALTHCHECK: "1"
+    healthcheck:
+      test: ["CMD", "node", "-e", "process.exit(Date.now()-require('node:fs').statSync('/tmp/sweety-worker-ready').mtimeMs<135000?0:1)"]
+      interval: 10s
+      timeout: 4s
+      retries: 9
+    depends_on: *ready
+  web:
+    build:
+      context: .
+      target: web
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8080}:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
 volumes:
   sweety-data:

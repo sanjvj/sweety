@@ -1,8 +1,14 @@
+import type { CareNotice } from '@sweety/shared';
+import { Inbox } from './journal/Inbox.js';
+import { Care } from './journal/Care.js';
+import { demoEnabled } from '@sweety/shared';
+import { AppBoundary, StatusPage } from './States.js';
+import { useResource, readResponse, problem } from './journal/client.js';
 import { Appearance } from './Appearance.js';
 import { Journal } from './journal/Journal.js';
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { authError, viewer, type Viewer } from '@sweety/shared';
+import { viewer, type Viewer } from '@sweety/shared';
 import './style.css';
 import { Brand, Icon, Preview } from './visuals.js';
 
@@ -11,14 +17,14 @@ async function request(path: string, body?: object) {
     '/auth/' + path,
     body
       ? {
+          signal: AbortSignal.timeout(20000),
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(body),
         }
-      : {},
+      : { signal: AbortSignal.timeout(20000) },
   );
-  const data: unknown = await response.json();
-  if (!response.ok) throw new Error(authError.parse(data).message);
+  const data = await readResponse(response);
   return viewer.nullable().parse(data);
 }
 function Field({
@@ -74,7 +80,109 @@ function Field({
     </div>
   );
 }
+function readResetLink() {
+  if (!location.hash.startsWith('#reset=')) return null;
+  const token = location.hash.slice(7);
+  history.replaceState(null, '', location.pathname + location.search);
+  return token;
+}
+function Recovery({ token, back }: { token: string | null; back: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [done, setDone] = useState(false);
+  const resetting = token !== null;
+  return (
+    <main className="auth signin">
+      <Appearance />
+      <Preview />
+      <section className="panel">
+        <Brand />
+        <h1>
+          {done
+            ? resetting
+              ? 'Password updated'
+              : 'Check your email'
+            : resetting
+              ? 'New password'
+              : 'Forgot password?'}
+        </h1>
+        <p className="subtitle" role="status">
+          {done
+            ? resetting
+              ? 'Sign in with your new password. All previous sessions have ended.'
+              : 'If your account is eligible, a link will arrive shortly. It expires in 15 minutes. Check spam or wait a minute before trying again.'
+            : resetting
+              ? 'Choose a password of at least 8 characters.'
+              : 'Enter your account email to request a reset link.'}
+        </p>
+        {!done && (
+          <form
+            className="fields"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const data = Object.fromEntries(new FormData(e.currentTarget));
+              setBusy(true);
+              setError('');
+              try {
+                await request(
+                  resetting ? 'reset' : 'forgot',
+                  resetting ? { ...data, token } : data,
+                );
+                setDone(true);
+              } catch (err) {
+                setError(problem(err));
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            {resetting ? (
+              <>
+                <Field
+                  label="New password"
+                  name="password"
+                  type="password"
+                  autoComplete="new-password"
+                />
+                <Field
+                  label="Confirm password"
+                  name="confirmPassword"
+                  type="password"
+                  autoComplete="new-password"
+                />
+              </>
+            ) : (
+              <Field
+                label="Email address"
+                name="email"
+                type="email"
+                autoComplete="email"
+              />
+            )}
+            {error && (
+              <p role="alert" className="text-accent">
+                {error}
+              </p>
+            )}
+            <button className="action" disabled={busy}>
+              {busy ? 'Please wait…' : resetting ? 'Update password' : 'Send reset link'}
+            </button>
+          </form>
+        )}
+        <p className="switch">
+          <button disabled={busy} className="font-semibold text-accent" onClick={back}>
+            Back to sign in
+          </button>
+        </p>
+      </section>
+    </main>
+  );
+}
 function App() {
+  const [token, setToken] = useState(readResetLink);
+  const [forgot, setForgot] = useState(false);
+  const [target, setTarget] = useState<CareNotice>();
+  const { data: showDemo } = useResource('/auth/demo', demoEnabled, 0);
   const [user, setUser] = useState<Viewer | null | undefined>();
   const [register, setRegister] = useState(false);
   const [error, setError] = useState('');
@@ -83,52 +191,62 @@ function App() {
     setBusy(true);
     setError('');
     try {
+      setTarget(undefined);
       setUser(await request(path, body));
     } catch (e) {
-      setError(
-        e instanceof Error && e.name === 'Error'
-          ? e.message
-          : 'Could not connect. Please try again.',
-      );
+      setError(problem(e));
     } finally {
       setBusy(false);
     }
   }
   useEffect(() => {
     void send('me');
+    const changed = () => {
+      const link = readResetLink();
+      if (link !== null) setToken(link);
+    };
+    window.addEventListener('hashchange', changed);
     const expire = () => {
       setUser(null);
       setRegister(false);
       setError('Session expired. Sign in again.');
     };
     window.addEventListener('sweety:expired', expire);
-    return () => window.removeEventListener('sweety:expired', expire);
+    return () => {
+      window.removeEventListener('hashchange', changed);
+      window.removeEventListener('sweety:expired', expire);
+    };
   }, []);
   const feedback = error && (
     <p role="alert" className="text-accent">
       {error}
     </p>
   );
-  if (user === undefined)
+  if (token !== null || forgot)
     return (
-      <main className="mx-auto mt-20 max-w-sm">
-        {error ? (
-          <>
-            {feedback}
-            <button onClick={() => void send('me')}>Retry</button>
-          </>
-        ) : (
-          <div role="status" className="animate-pulse h-52 bg-wash rounded-3xl">
-            Loading Sweety…
-          </div>
-        )}
-      </main>
+      <Recovery
+        key={token ?? 'forgot'}
+        token={token}
+        back={() => {
+          setToken(null);
+          setForgot(false);
+          setRegister(false);
+          void send('me');
+        }}
+      />
+    );
+  if (user === undefined)
+    return error ? (
+      <StatusPage mode="failed" message={error} retry={() => void send('me')} />
+    ) : (
+      <StatusPage mode="loading" />
     );
   if (user?.patient)
     return (
       <Journal
         name={user.name}
         code={user.patient.code}
+        demo={user.demoKey === 'patient'}
         feedback={feedback}
         busy={busy}
         logout={() => {
@@ -139,19 +257,30 @@ function App() {
     );
   if (user)
     return (
-      <main className="max-w-lg mx-auto mt-20 space-y-6 p-6">
-        <Brand />
-        <h1 className="text-4xl font-bold">Welcome, {user.name}</h1>
-        <p>Doctor account</p>
-        {feedback}
-        <button
-          disabled={busy}
-          className="action"
-          onClick={() => void send('logout', {})}
-        >
-          Sign out
-        </button>
-      </main>
+      <div className="journal clinic">
+        <main>
+          <header>
+            <Brand />
+            <div className="tools">
+              <Inbox
+                open={(item) => {
+                  if (item.kind === 'reminder') return;
+                  setTarget(item);
+                }}
+              />
+              <Appearance />
+              <button disabled={busy} onClick={() => void send('logout', {})}>
+                Sign out
+              </button>
+            </div>
+          </header>
+          {feedback}
+          <p>
+            {user.name} {user.demoKey ? '· Doctor demo' : ''}
+          </p>
+          <Care key={target?.id} target={target} doctor />
+        </main>
+      </div>
     );
   const title = register ? 'Create account' : 'Sign in';
   return (
@@ -198,6 +327,16 @@ function App() {
               />
             </>
           )}
+          {!register && (
+            <button
+              className="justify-self-end text-sm font-semibold text-accent"
+              type="button"
+              disabled={busy}
+              onClick={() => setForgot(true)}
+            >
+              Forgot password?
+            </button>
+          )}
           {feedback}
           <button disabled={busy} className="action">
             {busy ? 'Please wait…' : title}
@@ -216,7 +355,7 @@ function App() {
             {register ? 'Sign in' : 'Create account'}
           </button>
         </p>
-        {!register && (
+        {!register && showDemo && (
           <div className="explore">
             <h2>Explore with sample data</h2>
             <div className="grid grid-cols-2 gap-4">
@@ -224,31 +363,14 @@ function App() {
                 <button
                   type="button"
                   key={role}
-                  onClick={() =>
-                    document
-                      .querySelector<HTMLDialogElement>('#tour-' + role)
-                      ?.showModal()
-                  }
+                  disabled={busy}
+                  onClick={() => void send('demo', { role: role.toLowerCase() })}
                 >
                   <Icon name={role === 'Patient' ? 'person' : 'doctor'} />
                   {role} demo
                 </button>
               ))}
             </div>
-            {['Patient', 'Doctor'].map((role) => (
-              <dialog key={role} id={'tour-' + role} aria-label={role + ' demo'}>
-                <h2>{role} demo preview</h2>
-                <p>
-                  {role === 'Patient'
-                    ? 'Track four readings each day and share reports with a doctor you approve.'
-                    : 'Review reports only after the patient approves your request.'}
-                </p>
-                <p>Interactive demo accounts are coming soon.</p>
-                <form method="dialog">
-                  <button className="action">Close</button>
-                </form>
-              </dialog>
-            ))}
           </div>
         )}
       </section>
@@ -257,4 +379,8 @@ function App() {
 }
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing root');
-createRoot(root).render(<App />);
+const home = location.pathname === '/' || location.pathname === '/index.html';
+if (!home) document.title = 'Page not found · Sweety';
+createRoot(root).render(
+  <AppBoundary>{home ? <App /> : <StatusPage mode="missing" />}</AppBoundary>,
+);

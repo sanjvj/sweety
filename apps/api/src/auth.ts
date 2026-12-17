@@ -1,3 +1,6 @@
+import { recovery, delivery } from './recovery.js';
+import { changeSamples } from './demo.js';
+import { demoAction, demoLogin, demoResult, demoRoster } from '@sweety/shared';
 import { createHash, randomBytes } from 'node:crypto';
 import express from 'express';
 import bcrypt from 'bcrypt';
@@ -5,6 +8,7 @@ import { PrismaClient, Prisma } from '@sweety/database';
 import { registerInput, loginInput, viewer } from '@sweety/shared';
 
 const profile = {
+  demoKey: true,
   name: true,
   patient: { select: { code: true } },
   doctor: { select: { id: true } },
@@ -17,7 +21,7 @@ const cookieOptions = {
   secure: process.env.NODE_ENV === 'production',
   path: '/',
 };
-export function auth(db: PrismaClient): express.Router {
+export function auth(db: PrismaClient, deliver = delivery()): express.Router {
   const router = express.Router();
   router.use((_req, res, next) => {
     res.set('Cache-Control', 'no-store');
@@ -30,16 +34,29 @@ export function auth(db: PrismaClient): express.Router {
     }
     next();
   });
-  async function signIn(id: string, res: express.Response) {
+  router.use(recovery(db, deliver));
+  async function signIn(id: string, res: express.Response, expectedHash?: string) {
     const token = randomBytes(32).toString('hex');
-    const row = await db.session.create({
-      data: {
-        digest: hash(token),
-        userId: id,
-        expiresAt: new Date(Date.now() + lifetime),
-      },
-      select: { user: { select: profile } },
+    const row = await db.$transaction(async (tx) => {
+      if (expectedHash) {
+        const locked = await tx.$queryRaw<
+          { id: string }[]
+        >`SELECT id FROM "User" WHERE id=${id}::uuid AND "passwordHash"=${expectedHash} FOR UPDATE`;
+        if (!locked.length) return null;
+      }
+      return tx.session.create({
+        data: {
+          digest: hash(token),
+          userId: id,
+          expiresAt: new Date(Date.now() + lifetime),
+        },
+        select: { user: { select: profile } },
+      });
     });
+    if (!row) {
+      res.status(401).json({ message: 'Password changed. Sign in again.' });
+      return;
+    }
     res
       .cookie('sweety', token, { ...cookieOptions, maxAge: lifetime })
       .json(viewer.parse(row.user));
@@ -86,7 +103,7 @@ export function auth(db: PrismaClient): express.Router {
       res.status(401).json({ message: 'Incorrect email or password.' });
       return;
     }
-    await signIn(user.id, res);
+    await signIn(user.id, res, user.passwordHash);
   });
   router.get('/me', async (req, res) => {
     const row = await db.session.findFirst({
@@ -99,6 +116,99 @@ export function auth(db: PrismaClient): express.Router {
     await db.session.deleteMany({ where: { digest: digest(req) } });
     res.clearCookie('sweety', cookieOptions).json(null);
   });
+  router.get('/demo', (_req, res) => {
+    res.json(process.env.NODE_ENV !== 'production');
+  });
+  if (process.env.NODE_ENV !== 'production') {
+    router.post('/demo', async (req, res) => {
+      const input = demoLogin.safeParse(req.body);
+      if (!input.success) {
+        res.status(400).json({ message: 'Choose a demo role.' });
+        return;
+      }
+      const user = await db.user.findUnique({
+        where: { demoKey: input.data.role },
+        select: { id: true },
+      });
+      if (!user) {
+        res
+          .status(503)
+          .json({ message: 'The demo is unavailable. Please try again later.' });
+        return;
+      }
+      await signIn(user.id, res);
+    });
+    router.post('/demo/readings', async (req, res) => {
+      const input = demoAction.safeParse(req.body);
+      if (!input.success) {
+        res.status(400).json({ message: 'Choose Load or Clear.' });
+        return;
+      }
+      const session = await db.session.findFirst({
+        where: {
+          digest: digest(req),
+          expiresAt: { gt: new Date() },
+          user: { demoKey: 'patient' },
+        },
+        select: { userId: true },
+      });
+      if (!session) {
+        res.status(403).json({ message: 'Open the patient demo first.' });
+        return;
+      }
+      res.json(
+        demoResult.parse(
+          await db.$transaction((tx) =>
+            changeSamples(tx, session.userId, input.data.action),
+          ),
+        ),
+      );
+    });
+    router.get('/demo/patients', async (req, res) => {
+      const now = new Date();
+      const session = await db.session.findFirst({
+        where: {
+          digest: digest(req),
+          expiresAt: { gt: now },
+          user: { demoKey: 'doctor' },
+        },
+        select: { userId: true },
+      });
+      if (!session) {
+        res.status(403).json({ message: 'Open the doctor demo first.' });
+        return;
+      }
+      const grants = await db.accessGrant.findMany({
+        where: {
+          doctorId: session.userId,
+          status: 'approved',
+          patient: { user: { demoKey: { not: null } } },
+          OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+        },
+        orderBy: { primary: 'desc' },
+        select: {
+          primary: true,
+          temporary: true,
+          patient: {
+            select: {
+              user: { select: { name: true } },
+              _count: { select: { readings: true } },
+            },
+          },
+        },
+      });
+      res.json(
+        demoRoster.parse(
+          grants.map(({ primary, temporary, patient }) => ({
+            primary,
+            temporary,
+            name: patient.user.name,
+            count: patient._count.readings,
+          })),
+        ),
+      );
+    });
+  }
   return router;
 }
 
