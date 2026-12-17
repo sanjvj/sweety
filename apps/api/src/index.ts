@@ -1,6 +1,6 @@
 import { hostedDemos, restoreDemos } from './demo.js';
 import { web } from './web.js';
-import { protectRequests } from './security.js';
+import { failureContext, protectRequests } from './security.js';
 import { connectReportCache } from './report-cache.js';
 import { care } from './care.js';
 import { PrismaClient } from '@sweety/database';
@@ -33,7 +33,7 @@ app.use(journal(db, cache));
 app.use((_req, res) => {
   res.status(404).json({ message: 'Endpoint not found.' });
 });
-const handleError: express.ErrorRequestHandler = (err: unknown, _req, res, _next) => {
+const handleError: express.ErrorRequestHandler = (err: unknown, req, res, _next) => {
   void _next;
   if (err && typeof err === 'object' && 'status' in err && err.status === 413) {
     res
@@ -45,6 +45,7 @@ const handleError: express.ErrorRequestHandler = (err: unknown, _req, res, _next
     res.status(400).json({ message: 'Invalid JSON request.' });
     return;
   }
+  console.error(failureContext(req.method, req.path, err));
   res.status(500).json({ message: 'Request failed. Try again.' });
 };
 app.use(handleError);

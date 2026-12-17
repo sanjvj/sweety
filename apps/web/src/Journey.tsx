@@ -1,3 +1,4 @@
+import { PatientId } from './PatientId.js';
 import React, { useEffect, useRef, useState } from 'react';
 import { Brand, Icon } from './visuals.js';
 import { Appearance } from './Appearance.js';
@@ -81,49 +82,6 @@ function Illustration({ step }: { step: (typeof steps)[number] }) {
   );
 }
 
-function PatientId({ code }: { code: string }) {
-  const [status, setStatus] = useState<'idle' | 'success' | 'failed'>('idle');
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(code);
-      setStatus('success');
-    } catch {
-      setStatus('failed');
-    }
-  }
-  return (
-    <div>
-      <div className="journey-id">
-        <div>
-          Your patient ID<strong>{code}</strong>
-        </div>
-        <button onClick={() => void copy()}>
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            width="18"
-            height="18"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-          >
-            <rect x="8" y="7" width="12" height="14" rx="3" />
-            <path d="M6 16Q3 16 3 13V6Q3 3 6 3H13Q16 3 16 5" />
-          </svg>
-          {status === 'success' ? 'Copied' : 'Copy'}
-        </button>
-      </div>
-      <div role="status">
-        {status === 'failed'
-          ? 'Select the ID above to copy it manually.'
-          : status === 'success'
-            ? 'Patient ID copied.'
-            : 'You can find this ID later in Me.'}
-      </div>
-    </div>
-  );
-}
-
 export function Journey({ code, finish }: { code: string; finish: () => void }) {
   const [index, go] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -158,7 +116,7 @@ export function Journey({ code, finish }: { code: string; finish: () => void }) 
             {step.title}
           </h1>
           <p>{step.text}</p>
-          {last && <PatientId code={code} />}
+          {last && <PatientId code={code} hint="You can find this ID later in Me." />}
           <button className="action" onClick={() => (last ? finish() : go(index + 1))}>
             {last ? 'Go to summary' : 'Continue'}
           </button>

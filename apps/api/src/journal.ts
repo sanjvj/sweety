@@ -249,8 +249,15 @@ export function journal(db: PrismaClient, cache?: ReportCache): express.Router {
     '/readings',
     patientOnly(db, async (req, res, { patientId, today }) => {
       const query = listQuery.safeParse(req.query);
-      if (!query.success)
-        throw new Problem(400, 'Check the dates, slot and page settings.');
+      if (!query.success) {
+        const issue = query.error.issues[0];
+        throw new Problem(
+          400,
+          issue?.code === 'custom'
+            ? issue.message
+            : 'Check the dates, slot and page settings.',
+        );
+      }
       const { from, to, slot, page, limit } = query.data;
       const where = {
         patientId,

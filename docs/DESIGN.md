@@ -84,7 +84,7 @@ These dimensions are proposed defaults for screens without implemented CSS. Use 
 - Keep the form vertically balanced on the right. Sign-in starts with Welcome back and a short purpose line. Registration replaces that with Create account. Keep form geometry stable while switching. Mobile uses one brand row and concise supporting copy.
 - Use individual rounded input boundaries, leading outline icons, permanent labels and a visible coral focus ring. Buttons for password visibility change accessible names and pressed state. Support email and password-manager autofill. Never prefill the example person's credentials.
 - Registration order is full name, email, password and confirmation. Explain minimum length and byte limit clearly. Place actionable field errors beside fields, preserve safe input and focus the first issue. A duplicate email offers sign-in. A lost connection offers retry.
-- Separate Patient demo and Doctor demo tiles from sign-in with a divider. Current buttons open explanatory dialogs. Do not present those dialogs as completed demos. Detailed sample data can be loaded or cleared only through Settings in an isolated context.
+- Separate Patient demo and Doctor demo from password sign-in. Display the shared-data notice before entry and in both authenticated views. Each button signs into its respective fictional account.
 
 ### Onboarding and Summary
 
@@ -122,7 +122,7 @@ Doctors see permitted people only. Separate search within connected patients fro
 
 ### Settings and inbox
 
-Group identity, appearance, daily reminder time, timezone, account actions and demo controls. Persist manual light/dark preference over system choice and avoid an incorrect-theme flash. System mode follows changes. Offer the sun or moon shortcut on authentication screens and in the journal header. Me → Appearance has System, Light and Dark. Store the choice locally for this browser and apply it before first paint. System follows the operating system until a manual choice overrides it. Disabling reminders disables time editing with explanation. Confirm clearing fixtures and identify the affected demo context.
+Group identity, appearance, daily reminder time, account actions and demo controls. Persist manual light/dark preference over system choice and avoid an incorrect-theme flash. System mode follows changes. Offer the sun or moon shortcut on authentication screens and in the journal header. Me → Appearance has System, Light and Dark. Store the choice locally for this browser and apply it before first paint. System follows the operating system until a manual choice overrides it. Disabling reminders disables time editing with explanation. Confirm clearing fixtures and identify the affected demo context.
 
 Group inbox rows by date with a readable unread state, time, action and destination. Include Mark all as read and individual controls. Clicking a consent notification opens the request for review. A previously handled request shows the resulting state.
 

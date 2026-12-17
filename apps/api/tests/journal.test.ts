@@ -75,6 +75,11 @@ describe.skipIf(process.env.SWEETY_DB_TEST !== '1')('patient journal', () => {
       { patientId: randomUUID() },
     ])
       expect((await post({ ...data, ...change })).status).toBe(400);
+    const reversed = await api('/readings?from=2026-10-15&to=2026-10-01');
+    expect(reversed.status).toBe(400);
+    expect(await reversed.json()).toEqual({
+      message: 'Start date must precede the end date.',
+    });
     expect((await api('/readings?limit=0')).status).toBe(400);
   });
   it('round trips optional fields, enforces ownership and moves a reading', async () => {

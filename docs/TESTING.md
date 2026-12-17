@@ -29,24 +29,11 @@ For the full suite use a disposable database. The following Bash subshell expect
 )
 ```
 
-## Automated evidence after the patient journal milestone
+## V1 test evidence
 
-| Suite | Tests | What it proves |
-|---|---:|---|
-| [Reminder eligibility](../packages/shared/tests/reminders.test.ts) | 2 | Due minute, midnight, incomplete and complete days, disabled settings and malformed time |
-| [Worker](../apps/worker/tests/reminders.test.ts) | 1 | PostgreSQL scan, stale and disabled jobs, fourth reading before delivery and simultaneous retries. Use the README walkthrough for live Redis delivery. |
-| [Inbox](../packages/shared/tests/inbox.test.ts) | 2 | Day grouping across local midnight and explicit read actions. The demo HTTP test also checks recipient isolation, read state, stale requests and expiry cancellation. |
-| [Consent and pagination](../packages/shared/tests/care.test.ts) | 3 | Role checks, expiry at exactly 24 hours and page windows |
-| [Demo samples](../packages/shared/tests/demo.test.ts) | 1 | Valid slots, gaps, leap day and reproducible data |
-| [Demo access](../apps/api/tests/demo.test.ts) | 1 | Repeated seeding, approved roster, role checks and preserving edits, stale approvals, primary transfer and revoked report access |
-| [Registration](../packages/shared/tests/auth.test.ts) | 5 | Normalization, short or mismatched passwords, byte limit and timezone handling |
-| [Reading schema](../packages/shared/tests/reading.test.ts) | 21 | Required value, accepted boundaries, malformed values, date and leap day, slot, time, note and unknown field handling |
-| [Database](../packages/database/tests/database.test.ts) | 2 | Concurrent slot collision, different owners, edit conflict, range checks, primary and temporary grant constraints |
-| [HTTP authentication](../apps/api/tests/auth.test.ts) | 1 | Reject role injection, register, reject duplicate and wrong password, restore viewer and invalidate on logout |
-| [Analytics](../packages/shared/tests/analytics.test.ts) | 2 | Comparison ranges, leap years, backfills, gaps and incomplete days |
-| [Journal rules](../packages/shared/tests/journal.test.ts) | 12 | Date ranges, daily trends, statistics, slot selection and completed-day streaks |
-| [Report cache](../apps/api/tests/report-cache.test.ts) | 3 | Key scope, Redis failure, malformed payloads, reuse, expiry and revision changes |
-| [Journal HTTP](../apps/api/tests/journal.test.ts) | 5 | Cache invalidation on moves and note edits. Ownership, invalid input, concurrent inserts, revisions, updates, deletion and report cutoffs |
+The release candidate passed 107 tests in 24 files with both integration flags enabled. The [CI workflow](../.github/workflows/ci.yml) also exercises the development stack and the hosted Docker image. See [assignment coverage](../README.md#assignment-coverage) for test links.
+
+Local Chrome checks use a disposable database and independent browser contexts. They cover signup, onboarding, persistence after reload, history pagination, doctor reports, revocation and renewed consent. These browser tools are local and are not required for the repository suite.
 
 **Browser regression check.** Register a fictional patient. Submit a blank reading, correct it and save. Try the same slot again and verify the conflict. Filter History to one slot, edit the value and confirm the filter persists. Delete the last matching item, check the filtered empty state and clear filters. Compare three values of 98, 142 and 126 with a daily average of 122.0. Check an empty previous month. Interrupt a report request and verify Retry recovers. Review [screenshots](../README.md) at desktop and mobile widths.
 
@@ -78,15 +65,9 @@ Each test can contain multiple assertions. The database and HTTP suites require 
 | N01 NFR-05 | Disable Redis then read and correct a report | Database-backed counts stay correct. Retry does not duplicate a reminder. | Integration |
 | N02 NFR-03 | Navigate with keyboard and screen reader in both themes | Labels, errors, focus order and recovery are usable. No color-only distinctions. | Manual |
 
-## Release checklist
+## Release verification
 
-- [ ] Install from a clean checkout, apply migrations, run all four commands and demonstrate isolated seeding and reset.
-- [ ] Rehearse signup, authentication, four readings, edit, delete, reports, pagination, doctor consent and expiry. Record failing and passing cases in PRs.
-- [ ] Verify seven bonus items individually. Include cache invalidation evidence, actual form interaction tests and a deterministic background job demonstration.
-- [ ] Verify responsive and accessible layouts using the design guide. Capture actual screenshots, including meaningful empty and error states.
-- [ ] Verify development preview and production separation, deployment recovery and ₹0 constraints. Describe unsupported features plainly.
-- [ ] Revisit optional notes, printing, manual review and forgot-password delivery. Move incomplete work to the roadmap.
-- [ ] Check public history, README commands, .env.example, assumptions, seed instructions, reviewer journey, V2 recommendations, screenshot or walkthrough and release notes. Verify the submitted commit and tag.
+Use the [Actions history](https://github.com/sanjvj/sweety/actions/workflows/ci.yml) to identify the tested SHA. The [release](https://github.com/sanjvj/sweety/releases/tag/v1.0.0) packages the walkthrough. Screenshots and recordings use fictional accounts. Deployment checks validate liveness and the served build. Independently test patient access, doctor consent and revocation when permissions change.
 
 ### Review requests and educational guidance
 
@@ -147,3 +128,14 @@ The [Neon integration PR](https://github.com/sanjvj/sweety/pull/15) exercised th
 | Paging and corrections | Page two contained three of six readings at a limit of three. Editing 90 to 100 changed the daily mean to 112.5. Deleting all entries returned an empty daily report. Logout and cleanup succeeded. |
 
 For another hosted test, use a unique fictional identity and arrange cleanup first. Keep the destructive database test suite on a disposable local database. The read-only release check alone cannot demonstrate database isolation.
+
+## Regular doctor walkthrough
+
+Use the [production site](https://sweety-bmer.onrender.com) for both sessions. The five review profiles are ordinary accounts with fictional names and non-deliverable email identifiers. They have no access to shared demo records. Obtain credentials privately from the project owner. Never include passwords, patient IDs, cookies or private files in screenshots or pull requests.
+
+1. **Patient window.** Create a normal test account and save a fictional reading and note. Open Care and copy the patient ID.
+2. **Doctor window.** Use a separate browser profile or private window. Sign in with the assigned email and password. Under Patients, enter the ID, choose Ongoing or 24 hours, then select Send request. A pending request alone must not unlock reports.
+3. **Patient window.** Refresh Care. Confirm the requesting doctor's name and duration, then approve. To test refusal, decline a second doctor's request.
+4. **Doctor window.** Select Refresh, open the assigned patient and choose View reports. Confirm the reading and note are visible and read-only. After the patient edits the reading, reopen the report to fetch the correction. The app uses refresh for these updates.
+5. **Isolation.** Sign in as a different doctor without a grant. The same patient must be absent. Approving an ongoing second doctor allows the patient to change the primary designation. Revoke the first doctor's access separately if it should end.
+6. **Cleanup.** Revoke the test grants in Care, confirm, refresh the doctor roster and verify the patient disappears. Sign out in both windows. Registered account data persists across demo resets.
