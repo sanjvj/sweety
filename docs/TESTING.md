@@ -113,3 +113,7 @@ For the browser check, navigate directly to a missing nested URL. Confirm HTTP 4
 ### Container smoke test
 
 The Compose CI job starts a fresh stack with the reviewer script. It runs `node scripts/stack-smoke.mjs` through Nginx, verifies a JavaScript asset and the missing-page status, registers a disposable account, checks session restoration and reads a daily report after create, edit and delete. It verifies logout, runs the seed explicitly and signs into the patient demo. Run this test only on disposable data because registration leaves a test account. CI removes the job’s isolated volumes at the end.
+
+### Security and accessibility checks
+
+Run `pnpm audit` for production and development packages. The production CI gate fails on high and critical advisories. Test same-origin browser writes through the deployed proxy, validate origin rejection and the 429 retry header, and verify the demo session filter. Run registration, reading creation and reporting with keyboard-only picker navigation in light and dark themes. Check the console for blocked scripts and verify that dialogs restore focus when closed. Repeat with screen readers before claiming accessibility conformance. See [release gates](SECURITY.md).

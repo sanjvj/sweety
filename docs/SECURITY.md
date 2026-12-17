@@ -1,0 +1,24 @@
+# Sweety security review
+
+Reviewed 17 December 2026 for a synthetic-data take-home demonstration. This review covers repository configuration, local tests and a browser walkthrough. It does not certify clinical use or regulatory compliance.
+
+## Request and access boundaries
+
+- Authentication stores bcrypt hashes and issues an opaque HttpOnly, SameSite=Lax cookie. The database stores its digest. Set NODE_ENV=production on the API and worker for hosted use. The API then requires Secure cookies and excludes demo users when reading sessions for authentication, care and journal access. Never reuse a demo database for production.
+- The API accepts normal same-origin browser writes. A mismatched Origin or an explicit cross-origin Fetch Metadata value is rejected before parsing the body. Headerless clients still need endpoint authentication. Do not enable permissive cross-origin credentials. See the [OWASP CSRF guidance](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html).
+- Each API process allows 20 login attempts, 10 registrations and 20 combined recovery attempts per client IP per 15 minutes. The API returns 429 and Retry-After when exhausted. Restarting a process clears its counters. Shared IPs can affect one another. Move counters to a shared service and add account-based protections before scaling. See [OWASP authentication guidance](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html).
+- Patient identity comes from the session. Doctor reports check the active grant before reading the patient’s report cache. Revocation stops subsequent authorized reads. Previously saved PDFs and viewed information cannot be recalled. A cached response is never evidence of permission.
+- Redis holds report data including optional notes for up to five minutes. Use a private per-environment Redis instance with restricted access. Cache keys obscure identifiers but do not encrypt report contents.
+- Nginx denies framing and restricts scripts to the same origin. The theme initializer lives in a separate static asset. Inline CSS remains enabled for dynamic calendar positions and charts. API responses use no-store. Ensure equivalent headers at the actual web host if Nginx is replaced.
+
+## Hosted release gates
+
+1. Serve the website and API from one HTTPS origin. Set APP_ORIGIN to the exact public origin without a trailing slash. Verify the Secure cookie, logout and reset flows over HTTPS. Configure TLS and HSTS at the public edge after verifying HTTPS routing.
+2. Leave TRUST_SINGLE_PROXY=0 unless exactly one trusted proxy fronts a private API and overwrites X-Forwarded-For. Compose enables this for its internal Nginx hop. Re-evaluate this setting for managed hosting. Never expose a trusted backend port directly.
+3. Keep database, Redis and email credentials outside the repository and frontend. Use separate private stores for preview and production. Check provider access controls, backups and a restoration drill. Verify password reset delivery and failures with an owned mailbox.
+4. Confirm demo endpoints are unavailable, isolate any reviewer demo environment, and verify doctor access revocation in separate sessions. Registration currently reveals whether an address already exists. Resolve that tradeoff before collecting sensitive real-world identities.
+5. Run the CI suite, dependency audit, container image scan and browser checks on the release candidate. Review logs for credentials, cookies, reset links and reading content. Audit findings cover known package advisories at scan time only.
+
+## Reproduction
+
+Run `pnpm audit` and the suite described in [Testing](TESTING.md). The HTTP tests cover origin checks, retry timing, session isolation, grant changes and reset replay. The Compose smoke test checks proxy headers and ordinary app flows. Local verification used native Nginx with isolated PostgreSQL and Redis, with paths and upstream addresses adjusted for the host.

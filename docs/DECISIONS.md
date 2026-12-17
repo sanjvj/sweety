@@ -80,3 +80,9 @@ Use React Testing Library and its DOM peer with jsdom under Vitest. These are de
 ### 2026-12-17 · Docker review environment
 
 Use one multi-stage Dockerfile with a shared Node build for the API, migrations and worker. This preserves pnpm workspace links and the Prisma native engine at the cost of extra build tools in the local backend image. Nginx serves only the compiled frontend and proxies API calls. Running Vite in the container would couple reviewers to a development server. Startup migrates automatically, while demo provisioning remains explicit. Local host development still works with only the two infrastructure services.
+
+### 2026-12-17 · Security and test dependencies
+
+The dependency audit flagged transitive dependencies in Prisma configuration, BullMQ and Vitest. Update Vitest to 4.1.12 and override only the affected parent edges for effect, deepmerge-ts and semver. Moving the entire database stack to another major version would expand the migration scope. The deepmerge-ts override crosses a major version, so keep Prisma generation, migrations and the database tests in the release gate. Remove each override when upstream dependencies resolve patched versions.
+
+Use same-origin browser writes and private proxy addresses. The fixed-window limiter has no Redis availability requirement. It is deliberately process-local and does not provide a distributed quota. See [security review](SECURITY.md) for limitations and hosted configuration.
