@@ -98,6 +98,10 @@ Use a centered desktop dialog or mobile bottom sheet. Cancel and Save remain rea
 
 Use a full-width disclosure for notes with an icon, chevron, privacy reminder and live character count. Preserve text while collapsed. Never draw an OS keyboard, status bar or home indicator into the web app. Place optional notes behind Add a note and explain doctor visibility before entry.
 
+When all four slots exist, open the [full-day sheet](screenshots/Full-day.png) from Add reading. Keep the date, four slot labels, values, units and Edit actions visible together. Do not show a fifth input or Delete in this path. Confirm the date, slot and value before entering edit mode. Explain that authorized doctors will see the correction. Use the literal text (edited) beside changed readings so the meaning survives printing and does not depend on color.
+
+For today’s measurements, disable future hours and future minutes within the current hour. Skip disabled choices during keyboard navigation. Use a filled primary button at least 44px high with a rounded shape and a Set HH:mm label. Clear stays secondary. Leave the reminder clock unrestricted.
+
 For occupied slots offer Edit. Prevent repeated saves while awaiting confirmation. For deletion show the entry date, slot, value, impact on the note and explicit Delete and Cancel actions. Default focus to the safer action. Restore focus to the initiating control or nearest remaining row. Do not remove a record on a failed request.
 
 ### History and reports

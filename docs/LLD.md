@@ -120,7 +120,7 @@ The [journal router](../apps/api/src/journal.ts) and [shared contracts](../packa
 |---|---|
 | POST /readings | Full reading input. Server supplies patient ID. Return 201 and persisted reading with ID. |
 | GET /readings | page=1 and limit=20 by default. Maximum 100. Optional inclusive from, to and slot. Return items, page, limit and total. |
-| GET /readings/summary | Optional date defaults to patient-local today. Returns date, today, seven days of entries ending on the selected date and completed-day streak. |
+| GET /readings/summary | Optional date defaults to patient-local today. Returns date, today, the account timezone, seven days of entries ending on the selected date and completed-day streak. |
 | GET /readings/:id | UUID lookup scoped to owner. Return complete entry for inspection or edit. |
 | PATCH /readings/:id | Nonempty changed fields. Merge with owned row and validate the final shape. Use explicit null to clear optional fields at the patch boundary. Return 200 updated entry. |
 | DELETE /readings/:id | Delete only the owned entry after client confirmation. Return 204. A repeat returns 404. |
@@ -140,10 +140,14 @@ Example request body for creating a reading
 
 The [shared schema](../packages/shared/src/index.ts) accepts whole numbers or trimmed digit strings. Reject blank, null, whitespace, booleans, fractions and nonnumeric strings. Canonical output is an integer. Accept a valid YYYY-MM-DD and optional HH:mm with no offset. Serialize PostgreSQL DATE and TIME as calendar components without browser timezone conversion. Map absent optional fields to null in storage. Treat an empty trimmed note as absent. Keep note text plain.
 
+**Measurement boundary.** Resolve the local date and 24-hour HH:mm from a single server instant using the account timezone. Validate POST and the fully merged PATCH with measurementSchema. For example, moving yesterday’s 23:59 reading to today at noon fails even when PATCH omits time. The client uses the timezone returned by the summary. The server independently checks the result and returns 400 for a future date or time. The seed leaves time blank on sample rows whose scheduled clock time is still in the future.
+
+**Correction metadata.** Migration 202612170008_edited adds Reading.edited with a false default. No prior edit history is inferred from creation and update timestamps. The server sets the flag on a real change and rejects it in client input. The shared serializer returns it for lists, summary, doctor previews and report entries. A no-op returns the existing row without changing the report revision or review status.
+
 **Write algorithm**
 
 1. Resolve patient, timezone and current local date from the server clock. Parse the requested ID and payload. For patch, fetch the owned entry, normalize optional clears and validate the merged result. A change to date or slot needs a destination check.
-2. Count destination entries excluding the current row. For a full destination return `DAY_FULL`. Otherwise an occupied target returns `SLOT_TAKEN`. Prechecks supply helpful messages. Concurrent inserts are arbitrated by the composite unique constraint.
+2. Lock the owning Patient row before reading occupancy. Count destination entries excluding the current row. Return HTTP 409 with the daily limit for a full destination or the duplicate slot explanation for an occupied target. Prechecks supply helpful messages. Concurrent inserts are arbitrated by the composite unique constraint.
 3. In one transaction persist the owner-scoped mutation and increment Patient.reportRevision once. On a unique conflict roll back, re-read occupancy and map the conflict. A move never deletes the original first. If two people edit one record concurrently, the proposed safeguard is a conditional write using the last observed updatedAt with a reload-on-conflict path.
 4. Return only committed results. Invalidate client lists for both dates, date-spanning reports, comparisons, streaks, calendar and summary. Do not increment a revision on rejected writes. Re-fetch the slot after an ambiguous network outcome.
 

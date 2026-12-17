@@ -22,6 +22,8 @@ These screenshots use fictional data from a temporary database. The approved des
 
 **First walkthrough.** Start the application below. Register with a fictional identity. Choose a slot in Summary and save a reading. Open the row in History to edit it. Select Reports and compare the daily count and average with your entries. Choose Me to see your patient ID and sign out. Trace the request from [React](apps/web/src/main.tsx) through the [Vite proxy](apps/web/vite.config.mjs), [Express](apps/api/src/auth.ts), [validation](packages/shared/src/auth.ts) and [database](packages/database/prisma/schema.prisma). Read the [HTTP test](apps/api/tests/auth.test.ts) before changing the contract.
 
+**Reading rules.** Each patient can save one reading per slot per day. On a [full day](docs/screenshots/Full-day.png), Add reading lists four edit options. Confirm the selected entry before editing. Actual corrections show (edited) for the patient and authorized doctors. To delete, open the reading directly. Time is optional. As an extension to the assignment’s date rule, today’s measurement cannot be later than the current minute in the patient’s timezone. Earlier dates allow any valid time.
+
 ## Run the entire app with Docker
 
 From the repository root, use Docker Engine with Compose v2, Bash and OpenSSL. You do not need a local Node.js installation. Start the stack with one command.

@@ -62,6 +62,10 @@ A reading includes a patient-local date, slot and whole-number glucose value in 
 
 Selecting a missing row preselects that date and slot. A general Add action permits date and slot selection. Occupied slots offer an edit path. Permit editing date, slot, value, optional time and any enabled note. Recheck the target day, excluding the row being edited. Saving an unchanged slot on a full day must succeed. Double submissions must never duplicate entries.
 
+**Full day and corrections.** Add reading offers only unused slots on the selected day. When all four exist, show the date, the daily limit and all four values with Edit actions. Never default to Morning. The full-day path offers editing only. Directly opening an existing row still allows separately confirmed deletion. Selecting an existing reading in Summary, History, a daily report or the full-day list asks for confirmation before opening the editor. Cancel leaves the reading untouched.
+
+Mark a reading (edited) after the first saved change to its date, slot, glucose, measurement time or note. Keep the marker on subsequent changes, including a change back to the original value. An unchanged save leaves the flag alone. Both patients and currently authorized doctors see this status alongside individual readings. Doctors remain read-only.
+
 Confirm deletion with date, slot, value and impact on notes. Cancel preserves the entry. A failed save preserves the draft. A successful mutation refreshes summary, history, aggregates, calendar and streaks for every affected date.
 
 **Notes extension.** A collapsed optional text field accepts up to 250 characters. Explain before entry that authorized doctors can see notes. Use a small indicator in Summary, expandable text in history and full text in details and daily reports. Monthly views link to the relevant day. Never show a private-note promise.
@@ -75,9 +79,12 @@ Confirm deletion with date, slot, value and impact on notes. Cancel preserves th
 | Duplicate slot on a partially filled date | “You already have an After lunch reading for this date.” Substitute the actual slot and offer Edit. |
 | Fifth reading | “You can add only 4 readings per day.” Offer that day's entries. |
 | Future date in the patient's timezone | “Date cannot be in the future.” Offer the date picker. |
+| Future measurement time today | “Time cannot be in the future.” Disable later hours and minutes in the clock and reject the same input at the API. |
 | Missing or impossible date, missing or unknown slot | Identify the field and ask for a valid calendar date or one of the four choices. |
 
-The full-day and duplicate rules overlap. Proposed precedence for a new fifth entry is the full-day message. The database must also reject simultaneous conflicts. Input limits describe storage validity only.
+**Time assumption.** The assignment prohibits future dates. Sweety extends that rule to an optional measurement time on the patient’s current day. At 17:13, accept 17:13 or earlier today, and any valid time through 23:59 yesterday. Allow a blank time. This restriction does not apply to scheduling reminders. Slot names do not impose a measurement schedule.
+
+The full-day and duplicate rules overlap. A new fifth entry receives the full-day message first. The database must also reject simultaneous conflicts. Input limits describe storage validity only.
 
 ### SUM-01 · Summary and history
 
