@@ -1,0 +1,218 @@
+.insights {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.insights p,
+.heat-key {
+  font-size: 0.94rem;
+  margin-top: 8px;
+}
+.completion,
+.heat-key,
+.export-controls,
+.slot-means > div {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.completion {
+  margin: 20px 0;
+}
+.ring,
+.ring strong,
+.heat-key span {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+.ring {
+  width: 96px;
+  height: 96px;
+  flex: none;
+}
+.ring strong {
+  width: 78px;
+  height: 78px;
+  background: var(--color-paper);
+  font-size: 1.4rem;
+}
+.consistency h2 + p,
+.slot-means small {
+  display: block;
+}
+.consistency h2:nth-of-type(2) {
+  margin-top: 22px;
+  padding-top: 20px;
+  border-top: 1px solid var(--color-rule);
+}
+.heat-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+  text-align: center;
+  margin: 16px 0;
+}
+.heat-grid button,
+.heat-key span {
+  border-radius: 10px;
+  font-size: 0.9rem;
+}
+.heat [data-count='0'] {
+  background: var(--color-page);
+}
+.heat [data-count='1'] {
+  background: color-mix(in srgb, var(--color-primary) 16%, var(--color-paper));
+}
+.heat [data-count='2'] {
+  background: color-mix(in srgb, var(--color-primary) 30%, var(--color-paper));
+}
+.heat [data-count='3'] {
+  background: color-mix(in srgb, var(--color-primary) 52%, var(--color-paper));
+}
+.heat [data-count='4'] {
+  background: var(--color-primary);
+  color: var(--color-oncoral);
+}
+.heat-grid button[aria-pressed='true'],
+.heat-grid button:enabled:hover {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 1px;
+}
+.heat-key {
+  gap: 7px;
+}
+.heat-key span {
+  width: 26px;
+  height: 26px;
+}
+.heat + .slot-means {
+  grid-column: 1/-1;
+}
+.slot-means > div {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--color-rule);
+}
+.slot-means strong {
+  margin-left: auto;
+  text-align: right;
+}
+.export-controls {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  font-size: 0.9rem;
+}
+.export-controls input {
+  accent-color: var(--color-primary);
+}
+.export-controls button {
+  padding: 0 14px;
+  background: var(--color-paper);
+  border-radius: 14px;
+}
+.print-heading,
+.print-log {
+  display: none;
+}
+@media (max-width: 1050px) {
+  .insights {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 420px) {
+  .heat-grid {
+    gap: 2px;
+  }
+  .heat-key {
+    gap: 4px;
+  }
+  .slot-means > div {
+    gap: 6px;
+    font-size: 0.85rem;
+  }
+  .export-controls {
+    gap: 6px;
+    justify-content: space-between;
+  }
+  .export-controls button {
+    padding-inline: 8px;
+  }
+}
+@page {
+  size: A4;
+  margin: 15mm;
+}
+@media print {
+  :root[data-theme] {
+    color-scheme: light;
+    --color-ink: #111;
+    --color-muted: #333;
+    --color-paper: #fff;
+    --color-page: #fff;
+    --color-canvas: #fff;
+    --color-rule: #ddd;
+    --color-highlight: #bb253e;
+    --color-edge: #aaa;
+  }
+  .journal:has(.print-log) {
+    padding: 0;
+  }
+  .journal:has(.print-log) aside,
+  .journal
+    main:has(.print-log)
+    > :not(.print-heading, .period, .stats, .trend, .print-log),
+  .journal main:has(.print-log) .trend :is(details, button, dialog) {
+    display: none !important;
+  }
+  .journal main:has(.print-log) {
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    gap: 10px;
+  }
+  .print-heading {
+    display: block;
+    overflow-wrap: anywhere;
+  }
+  .journal .print-heading h1 {
+    font-size: 22pt;
+  }
+  .journal main:has(.print-log) .stats {
+    grid-template-columns: repeat(4, 1fr);
+    padding: 0;
+  }
+  .journal main:has(.print-log) .trend {
+    padding: 0;
+    break-inside: avoid;
+  }
+  .journal .trend > svg {
+    height: 58mm;
+  }
+  .print-log {
+    display: table;
+    order: 5;
+    width: 100%;
+    font-size: 10pt;
+    text-align: left;
+    border-collapse: collapse;
+  }
+  .print-log tr {
+    break-inside: avoid;
+  }
+  .print-log caption {
+    text-align: left;
+    font-weight: 700;
+    font-size: 14pt;
+  }
+  .print-log td,
+  .print-log th {
+    border-bottom: 1px solid var(--color-rule);
+    padding: 6px;
+    white-space: nowrap;
+  }
+  .print-log td:nth-child(5) {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    max-width: 58mm;
+  }
+}

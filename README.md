@@ -74,6 +74,14 @@ Open **Me → [Daily reminder](docs/screenshots/Reminders.png)**. Reminders star
 
 Delivery is in-app only. The worker checks at startup and approximately once a minute. If downtime delays a reminder, it can catch up during the same local day. PostgreSQL prevents duplicate delivery even when the time changes. Turning reminders off preserves existing notifications.
 
+### Analytics and PDF export
+
+In Reports, select Month to date or Previous month to see the [recording calendar](docs/screenshots/Analytics.png). Each shade represents a count from zero to four. Select a day to open its readings. The consistency ring counts completed days from the earlier of registration or the first recorded date. Backdating or deleting the earliest reading can change that denominator. Today appears separately.
+
+Average changes compare the preceding day, the same elapsed dates of the prior month capped at its last date, or the full month before the reported month. The percentage uses unrounded averages.
+
+Choose **Print / Save as PDF** and select Save as PDF in the browser. The A4 report includes the patient name, dates, statistics, monthly chart and reading history. Select Include notes to include notes in the export. The browser generates the document locally.
+
 ### Report caching
 
 The API uses the same local Redis service as the reminder worker. It caches the three report periods for five minutes, including the readings and notes used in a report. A successful change advances the patient’s revision in PostgreSQL, so the next request immediately uses a new key. Old keys expire automatically. The API still checks the session and doctor access on each request. If Redis is offline the API computes reports from PostgreSQL. Reminders resume once Redis recovers.

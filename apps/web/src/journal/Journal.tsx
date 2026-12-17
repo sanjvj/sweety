@@ -1,3 +1,4 @@
+import { Analytics, Export } from './Analytics.js';
 import { Reminders } from './Reminders.js';
 import type { CareNotice } from '@sweety/shared';
 import { Inbox } from './Inbox.js';
@@ -151,12 +152,20 @@ function History({ version, retry, edit, today }: PageProps & { today: string })
   );
 }
 export function Reports({
+  name,
+  choose,
   version,
   retry,
   edit,
   date,
   endpoint = '/reports',
-}: Omit<PageProps, 'edit'> & { date: string; edit?: Edit; endpoint?: string }) {
+}: Omit<PageProps, 'edit'> & {
+  date: string;
+  name: string;
+  choose: (day: string) => void;
+  edit?: Edit;
+  endpoint?: string;
+}) {
   const [period, setPeriod] = useState<Period>('daily');
   const { data, error } = useResource(
     endpoint + '?date=' + date + '&period=' + period,
@@ -176,6 +185,7 @@ export function Reports({
         <Waiting error={error} retry={retry} />
       ) : (
         <>
+          {data.count > 0 && <Export report={data} name={name} />}
           <p className="period">
             {displayDate(data.start)}
             {data.end !== data.start ? ' – ' + displayDate(data.end) : ''}
@@ -218,6 +228,15 @@ export function Reports({
               )}
             </>
           )}
+          <Analytics
+            report={data}
+            anchor={date}
+            choose={(day) => {
+              setPeriod('daily');
+              choose(day);
+              window.scrollTo(0, 0);
+            }}
+          />
         </>
       )}
     </>
@@ -456,7 +475,7 @@ export function Journal({
             ) : page === 'History' ? (
               <History {...props} today={data.today} />
             ) : (
-              <Reports {...props} date={data.date} />
+              <Reports name={name} choose={setDate} {...props} date={data.date} />
             )}
           </>
         )}

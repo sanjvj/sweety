@@ -108,6 +108,8 @@ export function Care({
               />
             </div>
             <Reports
+              name={current.name}
+              choose={setDate}
               date={date}
               endpoint={'/care/reports/' + selected}
               version={version}
