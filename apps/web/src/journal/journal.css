@@ -3,7 +3,7 @@
   --color-rail: #efedf7;
   --color-paper: #fff;
   --color-rule: #e4e4eb;
-  --color-link: #0662d9;
+  --color-link: var(--color-primary);
   --color-danger: #bc2337;
   --color-sunrise: #d56011;
   --color-noon: #b67900;
@@ -18,7 +18,7 @@
   --color-rail: #101012;
   --color-paper: #1c1c20;
   --color-rule: #37373e;
-  --color-link: #66adff;
+  --color-link: var(--color-primary);
   --color-danger: #ff8592;
   --color-sunrise: #ff9e49;
   --color-noon: #ffd05a;

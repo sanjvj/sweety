@@ -18,7 +18,7 @@
   --color-canvas: #fff;
   --color-ink: #09090b;
   --color-muted: #505663;
-  --color-accent: #ed3643;
+  --color-accent: #bd2339;
   --color-wash: #fff0f3;
   --color-edge: #afb1bf;
   --color-highlight: #ff434e;
@@ -203,8 +203,8 @@ button {
 }
 .action {
   width: 100%;
-  background: linear-gradient(120deg, var(--color-highlight), var(--color-accent));
-  color: var(--color-canvas);
+  background: linear-gradient(120deg, var(--color-primary), var(--color-accent));
+  color: var(--color-oncoral);
   font-size: 1.0625rem;
   font-weight: 700;
   height: 2.875rem;
@@ -490,4 +490,9 @@ button.theme-toggle,
       background-position: 0 0;
     }
   }
+}
+
+:where(button, a, summary, input, textarea):focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
 }

@@ -84,7 +84,7 @@ it('averages readings once and leaves gaps', () => {
   ]);
 });
 
-import { streakThrough, dayView, historyGroups } from '../src/journal.js';
+import { streakThrough, historyGroups } from '../src/journal.js';
 it('keeps yesterday’s streak until today is complete and stops at gaps', () => {
   const days = new Set(['2026-10-11', '2026-10-13', '2026-10-14']);
   expect(streakThrough(a.date, days)).toBe(2);

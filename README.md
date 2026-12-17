@@ -18,6 +18,7 @@ These screenshots use fictional data from a temporary database. The approved des
 | What should it look and feel like? | [Design system](docs/DESIGN.md) | Approved screens, typography, tokens, layout, interaction, accessibility and review rules |
 | Why was this chosen? | [Decisions](docs/DECISIONS.md) | Tradeoffs, superseded ideas and unresolved questions |
 | How do I prove it works? | [Testing](docs/TESTING.md) | Automated evidence, manual checks and release gates |
+| What must be checked before hosting? | [Security review](docs/SECURITY.md) | Session, proxy, cache and deployment controls |
 
 **First walkthrough.** Start the application below. Register with a fictional identity. Choose a slot in Summary and save a reading. Open the row in History to edit it. Select Reports and compare the daily count and average with your entries. Choose Me to see your patient ID and sign out. Trace the request from [React](apps/web/src/main.tsx) through the [Vite proxy](apps/web/vite.config.mjs), [Express](apps/api/src/auth.ts), [validation](packages/shared/src/auth.ts) and [database](packages/database/prisma/schema.prisma). Read the [HTTP test](apps/api/tests/auth.test.ts) before changing the contract.
 

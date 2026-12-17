@@ -22,7 +22,7 @@ import {
   streakThrough,
   slots,
 } from '@sweety/shared';
-import { digest } from './auth.js';
+import { sessionFilter } from './auth.js';
 
 class Problem extends Error {
   constructor(
@@ -43,7 +43,7 @@ function patientOnly(db: PrismaClient, endpoint: Endpoint): express.RequestHandl
   return async (req, res) => {
     res.set('Cache-Control', 'no-store');
     const session = await db.session.findFirst({
-      where: { digest: digest(req), expiresAt: { gt: new Date() } },
+      where: sessionFilter(req),
       select: {
         user: {
           select: {
