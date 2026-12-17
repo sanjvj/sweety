@@ -13,6 +13,14 @@ const scope = {
   period: 'daily' as const,
 };
 const empty: Report = {
+  insights: {
+    today: scope.today,
+    recorded: 0,
+    possible: 0,
+    percent: null,
+    previousAverage: null,
+    change: null,
+  },
   start: scope.date,
   end: scope.date,
   period: 'daily',

@@ -119,6 +119,14 @@ export function dailyTrend(start: string, end: string, rows: Entry[]) {
   return points;
 }
 export const reportResult = z.strictObject({
+  insights: z.strictObject({
+    today: day,
+    recorded: z.int().nonnegative(),
+    possible: z.int().nonnegative(),
+    percent: z.number().min(0).max(100).nullable(),
+    previousAverage: z.number().nullable(),
+    change: z.number().nullable(),
+  }),
   start: day,
   end: day,
   period: reportQuery.shape.period,
@@ -176,5 +184,67 @@ export function calendarMonth(anchor: string, offset = 0) {
     first,
     leading,
     days: Array.from({ length: date.getUTCDate() }, (_, i) => shiftDay(first, i)),
+  };
+}
+
+export function comparisonRange(date: string, period: Period) {
+  const { start } = periodRange(date, period);
+  const end = shiftDay(start, -1);
+  if (period === 'daily') return { start: end, end };
+  const month = end.slice(0, 8);
+  const matching = month + date.slice(-2);
+  return {
+    start: month + '01',
+    end: period === 'mtd' && matching < end ? matching : end,
+  };
+}
+export function reportInsights(
+  rows: Entry[],
+  prior: Pick<Entry, 'value'>[],
+  registered: string,
+  first: string | undefined,
+  today: string,
+  range: { start: string; end: string },
+) {
+  const tracking = first && first < registered ? first : registered;
+  const days = calendarMonth(range.start).days.filter(
+    (d) => d >= range.start && d <= range.end && d >= tracking && d < today,
+  );
+  const recorded = rows.filter((r) => days.includes(r.date)).length;
+  const possible = days.length * slots.length;
+  const mean = (items: Pick<Entry, 'value'>[]) =>
+    items.reduce((sum, r) => sum + r.value, 0) / items.length;
+  return {
+    today,
+    recorded,
+    possible,
+    percent: possible ? Math.round((100 * recorded) / possible) : null,
+    previousAverage: statistics(prior).average,
+    change:
+      rows.length && prior.length
+        ? Math.round(1000 * (mean(rows) / mean(prior) - 1)) / 10
+        : null,
+  };
+}
+export function reportView(report: Report) {
+  const month = calendarMonth(report.start);
+  const counts = new Map(
+    dailyTrend(report.start, report.end, report.readings).map((d) => [
+      d.date,
+      d.items.length,
+    ]),
+  );
+  return {
+    leading: month.leading,
+    days: month.days.map((date) => ({
+      date,
+      count: counts.get(date),
+      future: date > report.insights.today,
+    })),
+    todayCount: counts.get(report.insights.today),
+    means: slots.map((slot) => ({
+      slot,
+      ...statistics(report.readings.filter((r) => r.slot === slot)),
+    })),
   };
 }

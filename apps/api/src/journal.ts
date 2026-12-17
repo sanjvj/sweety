@@ -8,6 +8,8 @@ import {
   localDay,
   occupiedMessage,
   patchSchema,
+  comparisonRange,
+  reportInsights,
   periodRange,
   readingId,
   readingSchema,
@@ -280,9 +282,13 @@ export async function readReport(
   // advances the revision, so this result can never overwrite the newer key.
   const patient = await db.patient.findUniqueOrThrow({
     where: { id: patientId },
-    select: { reportRevision: true, user: { select: { demoKey: true, timezone: true } } },
+    select: {
+      reportRevision: true,
+      user: { select: { createdAt: true, demoKey: true, timezone: true } },
+    },
   });
   const { timezone, demoKey } = patient.user;
+  const today = localDay(timezone);
   return cachedReport(
     cache,
     {
@@ -290,7 +296,7 @@ export async function readReport(
       revision: patient.reportRevision,
       demo: demoKey !== null,
       timezone,
-      today: localDay(timezone),
+      today,
       date,
       period,
     },
@@ -305,7 +311,34 @@ export async function readReport(
           orderBy,
         })
       ).map(serialize);
-      return reportResult.parse({ ...range, period, readings, ...statistics(readings) });
+      const comparison = comparisonRange(date, period);
+      const prior = await db.reading.findMany({
+        where: {
+          patientId,
+          date: { gte: new Date(comparison.start), lte: new Date(comparison.end) },
+        },
+        select: { value: true },
+      });
+      const first = await db.reading.findFirst({
+        where: { patientId },
+        orderBy: { date: 'asc' },
+        select: { date: true },
+      });
+      const insights = reportInsights(
+        readings,
+        prior,
+        localDay(timezone, patient.user.createdAt),
+        first?.date.toISOString().slice(0, 10),
+        today,
+        range,
+      );
+      return reportResult.parse({
+        ...range,
+        period,
+        readings,
+        insights,
+        ...statistics(readings),
+      });
     },
   );
 }

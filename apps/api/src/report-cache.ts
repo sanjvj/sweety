@@ -48,7 +48,7 @@ export function reportKey(scope: Scope) {
       ]),
     )
     .digest('hex');
-  return 'sweety:reports:v1:' + hash;
+  return 'sweety:reports:v2:' + hash;
 }
 export async function cachedReport(
   cache: ReportCache | undefined,
