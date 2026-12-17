@@ -81,7 +81,7 @@ function patientOnly(db: PrismaClient, endpoint: Endpoint): express.RequestHandl
   };
 }
 
-function serialize(row: Prisma.ReadingGetPayload<object>) {
+export function serialize(row: Prisma.ReadingGetPayload<object>) {
   return entrySchema.parse({
     id: row.id,
     date: row.date.toISOString().slice(0, 10),
@@ -258,20 +258,27 @@ export function journal(db: PrismaClient): express.Router {
         throw new Problem(400, 'Choose a valid report date and period.');
       const { date, period } = parsed.data;
       if (date > today) throw new Problem(400, 'Date cannot be in the future.');
-      const range = periodRange(date, period);
-      const readings = (
-        await db.reading.findMany({
-          where: {
-            patientId,
-            date: { gte: new Date(range.start), lte: new Date(range.end) },
-          },
-          orderBy,
-        })
-      ).map(serialize);
-      res.json(
-        reportResult.parse({ ...range, period, readings, ...statistics(readings) }),
-      );
+      res.json(await readReport(db, patientId, date, period));
     }),
   );
   return router;
+}
+
+export async function readReport(
+  db: Prisma.TransactionClient,
+  patientId: string,
+  date: string,
+  period: Parameters<typeof periodRange>[1],
+) {
+  const range = periodRange(date, period);
+  const readings = (
+    await db.reading.findMany({
+      where: {
+        patientId,
+        date: { gte: new Date(range.start), lte: new Date(range.end) },
+      },
+      orderBy,
+    })
+  ).map(serialize);
+  return reportResult.parse({ ...range, period, readings, ...statistics(readings) });
 }

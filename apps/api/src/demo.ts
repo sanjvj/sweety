@@ -79,7 +79,7 @@ export async function seedDemo(db: PrismaClient) {
       await tx.accessGrant.upsert({
         where: { patientId_doctorId: { patientId, doctorId } },
         create: { patientId, doctorId, ...data },
-        update: { ...data, revokedAt: null },
+        update: { ...data, revokedAt: null, version: randomUUID() },
       });
     }
     let count = 0;

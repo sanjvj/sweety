@@ -68,6 +68,7 @@ model Reading {
 }
 
 model AccessGrant {
+  version     String       @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   patientId   String       @db.Uuid
   doctorId    String       @db.Uuid
   doctor      Doctor       @relation(fields: [doctorId], references: [id])

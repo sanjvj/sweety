@@ -1,3 +1,4 @@
+import { care } from './care.js';
 import { PrismaClient } from '@sweety/database';
 import { auth } from './auth.js';
 // https://expressjs.com/en/guide/routing.html
@@ -12,6 +13,7 @@ app.get('/health', (_req, res) => {
 });
 app.use(express.json({ limit: '8kb' }));
 app.use('/auth', auth(db));
+app.use('/care', care(db));
 app.use(journal(db));
 const handleError: express.ErrorRequestHandler = (err: unknown, _req, res, _next) => {
   void _next;
