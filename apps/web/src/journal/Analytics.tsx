@@ -45,22 +45,28 @@ export function Analytics({
         )}
         {view.todayCount !== undefined && <p>Today · {view.todayCount} of 4 recorded</p>}
         <h2>Average comparison</h2>
-        <p>
-          {displayDate(previous.start)}
-          {previous.end !== previous.start ? ' – ' + displayDate(previous.end) : ''}
-        </p>
-        {info.previousAverage === null ? (
-          <p>No previous data available</p>
-        ) : (
+        <dl className="average-periods">
+          {[
+            { label: 'Report period', range: r, average: r.average },
+            { label: 'Compared with', range: previous, average: info.previousAverage },
+          ].map(({ label, range, average }) => (
+            <div key={label}>
+              <dt>
+                <span>{label}</span>
+                {displayDate(range.start)}
+                {range.start !== range.end && ' – ' + displayDate(range.end)}
+              </dt>
+              <dd>{average === null ? 'No readings' : average.toFixed(1) + ' mg/dL'}</dd>
+            </div>
+          ))}
+        </dl>
+        {info.change !== null && (
           <p>
-            Previous average <strong>{info.previousAverage.toFixed(1)} mg/dL</strong>
-            {info.change !== null && (
-              <>
-                {' '}
-                · {info.change > 0 ? '+' : ''}
-                {info.change.toFixed(1)}%
-              </>
-            )}
+            Change in average{' '}
+            <strong>
+              {info.change > 0 ? '+' : ''}
+              {info.change.toFixed(1)}%
+            </strong>
           </p>
         )}
       </section>
