@@ -12,7 +12,8 @@
     "@sweety/database": "workspace:^",
     "@sweety/shared": "workspace:*",
     "bcrypt": "6",
-    "express": "5"
+    "express": "5",
+    "ioredis": "5.11.1"
   },
   "devDependencies": {
     "@types/bcrypt": "6",

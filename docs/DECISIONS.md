@@ -64,3 +64,7 @@ GitHub reported that the v4 actions relied on its automatic migration from Node 
 ### 17 Dec 2026 · Daily reminder delivery
 
 Added the assignment's BullMQ 5 dependency to the worker and Redis 7 to Compose. The scanner runs inside the worker process. A separate cron service would add deployment work and per-user repeat schedules would need reconciliation after timezone and preference changes. One minute scans are simple for this dataset. At larger scale, index the next due time and process batches. The worker sends only a patient UUID and calendar day through the queue. PostgreSQL is the final duplicate check. See [BullMQ job IDs](https://docs.bullmq.io/guide/jobs/job-ids) and [connection configuration](https://docs.bullmq.io/guide/connections).
+
+### 17 Dec 2026 · Report caching
+
+Declare ioredis 5.11.1 directly in the API, reusing the version installed by BullMQ. The API needs a separate connection with a short command timeout, while the worker waits for reconnection. See [ioredis connection options](https://github.com/redis/ioredis#auto-reconnect). A process-local cache would duplicate entries across API instances. Deleting individual period keys on writes would require tracking every affected range and handling concurrent fills. Revision keys trade cache reuse and up to five minutes of stale storage for straightforward invalidation across all periods. The hash hides identifiers in key names. Redis values contain the actual report and require the same access restrictions as the database.

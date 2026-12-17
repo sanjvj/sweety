@@ -1,3 +1,4 @@
+import type { ReportCache } from './report-cache.js';
 import { notifyCare } from './inbox.js';
 import { inbox, markRead, reminderProfile, reminderSettings } from '@sweety/shared';
 import express from 'express';
@@ -16,7 +17,7 @@ import {
 import { digest } from './auth.js';
 import { readReport, serialize } from './journal.js';
 
-export function care(db: PrismaClient): express.Router {
+export function care(db: PrismaClient, cache?: ReportCache): express.Router {
   const router = express.Router();
   router.use(async (req, res) => {
     res.set('Cache-Control', 'no-store');
@@ -200,7 +201,7 @@ export function care(db: PrismaClient): express.Router {
             date > localDay(grant.patient.user.timezone)
           )
             return null;
-          return readReport(tx, grant.patientId, date, period);
+          return readReport(tx, grant.patientId, date, period, cache);
         },
         { isolationLevel: 'RepeatableRead' },
       );
