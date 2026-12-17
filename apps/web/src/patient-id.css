@@ -1,0 +1,45 @@
+.patient-id {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+  background: var(--color-paper);
+  border: 1px solid var(--color-rule);
+  padding: 15px;
+  border-radius: 18px;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+  flex-wrap: wrap;
+}
+.patient-id strong {
+  display: block;
+  font-size: clamp(16px, 4.9vw, 21px);
+  color: var(--color-ink);
+  user-select: all;
+}
+.patient-id button {
+  color: var(--color-accent);
+  font-weight: 600;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--color-wash);
+  border-radius: 24px;
+  padding: 0 12px;
+}
+
+.journal .patient-id {
+  justify-content: flex-start;
+  border: 0;
+  padding: 0;
+  margin: 12px 0;
+  gap: 8px 16px;
+}
+.journal .patient-id button {
+  color: var(--color-accent);
+}
+.journal .patient-id + [role='status'] {
+  font-size: 0.875rem;
+  color: var(--color-muted);
+}

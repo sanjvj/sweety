@@ -1,3 +1,4 @@
+import { PatientId } from '../PatientId.js';
 import { Export } from './Export.js';
 import { Analytics } from './Analytics.js';
 import { Reminders } from './Reminders.js';
@@ -487,7 +488,7 @@ export function Journal({
         ) : page === 'Me' ? (
           <section className="paper">
             <h2>{name}</h2>
-            <p>Patient ID · {code}</p>
+            <PatientId code={code} />
             <button onClick={replay}>Replay welcome tour</button>
             <Appearance settings />
             <Reminders />
