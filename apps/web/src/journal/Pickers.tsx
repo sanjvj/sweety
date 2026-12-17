@@ -144,6 +144,7 @@ function Calendar({
 }) {
   const [anchor, setAnchor] = useState(selected || today);
   const { first, leading, days } = calendarMonth(anchor);
+  const currentDay = days.includes(anchor) && anchor <= today ? anchor : first;
   const month = new Date(first).toLocaleDateString('en-GB', {
     month: 'long',
     year: 'numeric',
@@ -179,6 +180,20 @@ function Calendar({
             key={date}
             type="button"
             style={i === 0 ? { gridColumnStart: leading + 1 } : undefined}
+            tabIndex={date === currentDay ? 0 : -1}
+            onKeyDown={(event) => {
+              const offset = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[
+                event.key
+              ];
+              if (!offset) return;
+              event.preventDefault();
+              const next = days[i + offset];
+              if (!next || next > today) return;
+              setAnchor(next);
+              event.currentTarget.parentElement
+                ?.querySelectorAll('button')
+                [i + offset]?.focus();
+            }}
             aria-label={displayDate(date)}
             aria-current={date === today ? 'date' : undefined}
             aria-pressed={date === selected}
@@ -235,13 +250,13 @@ function Clock({
   useEffect(() => {
     ref.current
       ?.querySelectorAll('[aria-pressed=true]')
-      .forEach((b) => b.scrollIntoView({ block: 'center' }));
+      .forEach((b) => b.scrollIntoView?.({ block: 'center' }));
   }, []);
   return (
     <>
       <div className="clock" ref={ref}>
         {['Hour', 'Minute'].map((label, index) => (
-          <div key={label}>
+          <div key={label} role="group" aria-label={label}>
             <small>{label}</small>
             <div>
               {Array.from({ length: index ? 60 : 24 }, (_, i) => {
@@ -250,6 +265,18 @@ function Clock({
                   <button
                     type="button"
                     key={part}
+                    tabIndex={part === (index ? minute : hour) ? 0 : -1}
+                    onKeyDown={(event) => {
+                      const step = { ArrowUp: -1, ArrowDown: 1 }[event.key];
+                      if (!step) return;
+                      event.preventDefault();
+                      const options =
+                        event.currentTarget.parentElement?.querySelectorAll('button');
+                      if (!options) return;
+                      const next = options[(i + step + options.length) % options.length];
+                      next?.focus();
+                      next?.click();
+                    }}
                     aria-label={label + ' ' + part}
                     aria-pressed={part === (index ? minute : hour)}
                     onClick={() =>

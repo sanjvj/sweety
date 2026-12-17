@@ -133,3 +133,26 @@ it('requires confirmation to delete and permits retry after connection loss', as
   click('Delete');
   await waitFor(() => expect(done).toHaveBeenCalledWith(date, 'Reading deleted'));
 });
+it('moves through the calendar by day and week and stops at today', () => {
+  setup({ date: '2026-10-07', slot: 'fasting' });
+  click(/^Date,/);
+  const day = (label: string) => screen.getByRole('button', { name: label });
+  fireEvent.keyDown(day('7 Oct 2026'), { key: 'ArrowDown' });
+  expect(document.activeElement).toBe(day('14 Oct 2026'));
+  fireEvent.keyDown(day('14 Oct 2026'), { key: 'ArrowRight' });
+  fireEvent.keyDown(day('15 Oct 2026'), { key: 'ArrowRight' });
+  expect(document.activeElement).toBe(day('15 Oct 2026'));
+});
+it('offers one tab stop per clock column and arrow selection', () => {
+  const timed = { ...entry, time: '08:59' };
+  setup({ ...timed, entry: timed });
+  click(/^Time,/);
+  const options = screen.getAllByRole('button', { name: /^(Hour|Minute) / });
+  expect(options.filter((o) => o.tabIndex === 0)).toHaveLength(2);
+  fireEvent.keyDown(screen.getByRole('button', { name: 'Minute 59' }), {
+    key: 'ArrowDown',
+  });
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Minute 00' }));
+  click('Set 08:00');
+  expect(screen.getByRole('button', { name: /^Time, 8:00/ })).toBeTruthy();
+});
