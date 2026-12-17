@@ -99,11 +99,13 @@ Delivery is in-app only. The worker checks at startup and approximately once a m
 
 ### Analytics and PDF export
 
+Summary opens with the [selected day](docs/screenshots/Day-trend.png). Switch to [7 days](docs/screenshots/Week-trend.png) to compare the four measurements across the week. Each group runs from fasting through after breakfast, lunch and dinner. Spacing represents slots, not elapsed hours. Missing measurements leave gaps. Select a point to inspect its exact value, or open **View trend values** for the table.
+
 In Reports, select Month to date or Previous month to see the [recording calendar](docs/screenshots/Analytics.png). Each shade represents a count from zero to four. Select a day to open its readings. The consistency ring counts completed days from the earlier of registration or the first recorded date. Backdating or deleting the earliest reading can change that denominator. Today appears separately.
 
 Average changes compare the preceding day, the same elapsed dates of the prior month capped at its last date, or the full month before the reported month. The percentage uses unrounded averages.
 
-Choose **Print / Save as PDF** and select Save as PDF in the browser. The A4 report includes the patient name, dates, statistics, reading history and a chart. Daily charts show values by slot. Longer periods show daily averages regardless of the on-screen filter. Notes are excluded by default and the choice resets when you switch reports. Select **Include notes** before printing to share them. [View a sample monthly PDF with fictional data](docs/screenshots/Monthly-report.pdf). The browser generates the document locally.
+Choose **Print / Save as PDF** and select Save as PDF in the browser. The A4 report includes the patient name, dates, statistics, reading history and a chart. Daily charts show values by slot. Longer periods print every recorded value in slot order regardless of the on-screen filter. Notes are excluded by default and the choice resets when you switch reports. Select **Include notes** before printing to share them. [View a sample monthly PDF with fictional data](docs/screenshots/Monthly-report.pdf). The browser generates the document locally.
 
 ### Report caching
 

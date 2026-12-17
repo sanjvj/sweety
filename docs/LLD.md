@@ -267,3 +267,7 @@ POST /auth/forgot accepts a normalized email. For a valid address the response i
 POST /auth/reset accepts the token, password and confirmation. It checks eligibility before bcrypt work and repeats the digest and expiration conditions when writing. The winning transaction replaces the password, clears reset state and deletes all sessions. A concurrent login locks the user and checks the password hash again before creating its session. The client requires a fresh login.
 
 The two endpoints share a per-process limit of 20 attempts per client IP in 15 minutes. Before scaling, move this limit to shared storage and verify reverse proxy address handling. Add durable delivery retries and monitoring for a hosted service.
+
+### Slot-based trends
+
+The shared dailyTrend helper groups actual entries over an inclusive date range. slotTrend expands each day to four ordered positions. An empty position carries a null value. The graph joins adjacent recorded positions within each date and starts a new line for the following date. When filtering a single slot, join only consecutive dates with a measurement for that slot. The day, week, doctor view and printed charts use the same mapping. Report statistics continue to use all raw readings.

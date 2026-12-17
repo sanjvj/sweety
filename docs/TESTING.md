@@ -130,3 +130,7 @@ For read-only hosted verification run `node scripts/verify-release.mjs https://y
 2. Select an entry and cancel. Check that the existing values remain. Confirm an edit and save a changed value. Verify the total stays four and the patient and authorized doctor both see (edited) after refresh. Unchanged saves must preserve revision and marker.
 3. Verify that a direct row still supports confirmed deletion. Attempt concurrent inserts into an empty slot and expect exactly one success and one 409.
 4. At 17:13 patient-local time, verify 17:13 is available and 17:14 is disabled. Test 00:00, yesterday at 23:59, omitted time and a PATCH that moves a late measurement to today. Check the server rejects invalid writes even without the picker. Confirm the reminder clock still allows later times.
+
+### Reading trends
+
+Check a day with fasting, breakfast and dinner readings. The chart should show three values, a missing lunch marker and one connecting line. Switch to 7 days and confirm the preceding dinner is separate from the next fasting point. Check single-slot filtering in Reports, doctor visibility and that the PDF includes all recorded slots regardless of the interactive filter.

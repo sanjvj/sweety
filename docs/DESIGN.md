@@ -90,7 +90,7 @@ These dimensions are proposed defaults for screens without implemented CSS. Use 
 
 Use three skippable steps with progress, minimal coral illustration and one primary action. Final step shows the patient ID and Copy with audible confirmation. Keep it findable later. A new patient sees a genuine empty Summary.
 
-The primary surface gives the individual reading, unit, slot and available time. A trend presents seven daily means. Label the distinction. Today lists all four slots with a completion count. Missing rows offer Add. A full day offers review or edit. Streak copy is factual and encouraging. Never count unfinished today as a failure. Preserve date selection when returning from edit.
+The primary surface gives the individual reading, unit, slot and available time. The [day chart](screenshots/Day-trend.png) labels each recorded value above its point. Use a Day and 7 days segmented control. In the [week chart](screenshots/Week-trend.png), separate each group of four positions with a vertical divider. Break the line at missing slots and date boundaries. Keep the slot label visible when the measurement is missing. Today lists all four slots with a completion count. Missing rows offer Add. A full day offers review or edit. Streak copy is factual and encouraging. Never count unfinished today as a failure. Preserve date selection when returning from edit.
 
 ### Add, edit and delete
 

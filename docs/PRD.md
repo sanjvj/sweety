@@ -88,7 +88,7 @@ The full-day and duplicate rules overlap. A new fifth entry receives the full-da
 
 ### SUM-01 · Summary and history
 
-Show date navigation, the latest entry for the displayed day, slot and optional measurement time, progress such as “3 of 4”, a quick-add action, a seven-day trend and a completion streak. Use the approved grouped list on mobile. Expose recent entries, pending requests and the Care Team without making daily entry depend on them. Keep the latest individual value distinct from the daily average graphed below it.
+Show date navigation, the latest entry for the displayed day, slot and optional measurement time, progress such as “3 of 4”, a quick-add action, a seven-day trend and a completion streak. Use the approved grouped list on mobile. Expose recent entries, pending requests and the Care Team without making daily entry depend on them. The chart opens on the selected date. Day shows the four individual measurements and 7 days compares the same four positions across the week.
 
 History groups dates newest first and slots in daily order. Support page navigation, date range and slot filters. Reset pagination when a filter changes. The list must distinguish a new account from no matches. Editing or deleting the last item on a page returns to a valid page. A doctor receives read-only report details, never patient mutation actions.
 
@@ -106,7 +106,7 @@ Each shows highest, lowest, average rounded to one decimal and number of reading
 
 ### REP-02 · Exploration and engagement
 
-- Switch between daily averages and four independently selectable slot series. Use tap or hover details with date, slot or series, value and unit. Missing days break lines. Daily view uses individual slots.
+- Show all readings by default in monthly trends. A slot filter compares that measurement across dates. Keep averages in the report statistics. Use tap or hover details with date, slot or series, value and unit. Missing days break lines. Daily view uses individual slots.
 - Show averages by slot and a calendar where shade means 0–4 recordings. Provide numeric equivalents. A date opens its daily report. Future dates are disabled.
 - Compare daily against the prior day, month-to-date against the same elapsed days of the previous month clamped to its end, and a complete previous month against the one before it. Show “No previous data available” when needed. Never imply lower glucose is automatically better.
 - Consistency is recorded entries divided by four times eligible completed days. 54 of 60 yields 90%. Exclude today from completed days and show today's progress separately. A new account with no eligible days gets an explanation. See [calculation assumptions](LLD.md#report-calculations) for pre-registration history.
