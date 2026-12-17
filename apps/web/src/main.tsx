@@ -1,3 +1,6 @@
+import { DemoPatients } from './Demo.js';
+import { demoEnabled } from '@sweety/shared';
+import { useResource } from './journal/client.js';
 import { Appearance } from './Appearance.js';
 import { Journal } from './journal/Journal.js';
 import React, { useEffect, useState } from 'react';
@@ -75,6 +78,7 @@ function Field({
   );
 }
 function App() {
+  const { data: showDemo } = useResource('/auth/demo', demoEnabled, 0);
   const [user, setUser] = useState<Viewer | null | undefined>();
   const [register, setRegister] = useState(false);
   const [error, setError] = useState('');
@@ -129,6 +133,7 @@ function App() {
       <Journal
         name={user.name}
         code={user.patient.code}
+        demo={user.demoKey === 'patient'}
         feedback={feedback}
         busy={busy}
         logout={() => {
@@ -142,7 +147,15 @@ function App() {
       <main className="max-w-lg mx-auto mt-20 space-y-6 p-6">
         <Brand />
         <h1 className="text-4xl font-bold">Welcome, {user.name}</h1>
-        <p>Doctor account</p>
+        <Appearance />
+        {user.demoKey === 'doctor' ? (
+          <>
+            <p>Doctor demo · Fictional data</p>
+            <DemoPatients />
+          </>
+        ) : (
+          <p>Doctor account</p>
+        )}
         {feedback}
         <button
           disabled={busy}
@@ -216,7 +229,7 @@ function App() {
             {register ? 'Sign in' : 'Create account'}
           </button>
         </p>
-        {!register && (
+        {!register && showDemo && (
           <div className="explore">
             <h2>Explore with sample data</h2>
             <div className="grid grid-cols-2 gap-4">
@@ -224,31 +237,14 @@ function App() {
                 <button
                   type="button"
                   key={role}
-                  onClick={() =>
-                    document
-                      .querySelector<HTMLDialogElement>('#tour-' + role)
-                      ?.showModal()
-                  }
+                  disabled={busy}
+                  onClick={() => void send('demo', { role: role.toLowerCase() })}
                 >
                   <Icon name={role === 'Patient' ? 'person' : 'doctor'} />
                   {role} demo
                 </button>
               ))}
             </div>
-            {['Patient', 'Doctor'].map((role) => (
-              <dialog key={role} id={'tour-' + role} aria-label={role + ' demo'}>
-                <h2>{role} demo preview</h2>
-                <p>
-                  {role === 'Patient'
-                    ? 'Track four readings each day and share reports with a doctor you approve.'
-                    : 'Review reports only after the patient approves your request.'}
-                </p>
-                <p>Interactive demo accounts are coming soon.</p>
-                <form method="dialog">
-                  <button className="action">Close</button>
-                </form>
-              </dialog>
-            ))}
           </div>
         )}
       </section>

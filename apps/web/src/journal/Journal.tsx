@@ -1,3 +1,4 @@
+import { DemoSettings } from '../Demo.js';
 import { Appearance } from '../Appearance.js';
 import { Choice, DatePicker, slotOptions } from './Pickers.js';
 import React, { useEffect, useState } from 'react';
@@ -288,6 +289,7 @@ function Summary({
   );
 }
 export function Journal({
+  demo,
   name,
   code,
   logout,
@@ -295,6 +297,7 @@ export function Journal({
   busy,
 }: {
   name: string;
+  demo: boolean;
   code: string;
   logout: () => void;
   feedback: React.ReactNode;
@@ -379,11 +382,15 @@ export function Journal({
           </div>
         </header>
         {feedback}
+        {demo && (
+          <p className="demo-banner">Shared patient demo · Use fictional data only</p>
+        )}
         {page === 'Me' ? (
           <section className="paper">
             <h2>{name}</h2>
             <p>Patient ID · {code}</p>
             <Appearance settings />
+            {demo && <DemoSettings refresh={retry} />}
             <button onClick={logout} disabled={busy}>
               Sign out
             </button>
