@@ -48,3 +48,26 @@ export function throttle(limit: number): express.RequestHandler {
     next();
   };
 }
+
+// Keep user input, URLs, cookies, SQL and exception messages out of hosted logs.
+export function failureContext(method: string, path: string, error: unknown) {
+  const area = /^\/(auth|care|readings|reports)(?:\/|$)/.exec(path)?.[1] ?? 'other';
+  const category =
+    error instanceof TypeError
+      ? 'TypeError'
+      : error instanceof RangeError
+        ? 'RangeError'
+        : 'UnexpectedError';
+  const source =
+    error instanceof Error
+      ? error.stack
+          ?.split('\n')
+          .slice(1)
+          .map(
+            (line) =>
+              line.match(/\/apps\/api\/(?:dist|src)\/([\w-]+\.[jt]s:\d+:\d+)\)?$/)?.[1],
+          )
+          .find(Boolean)
+      : undefined;
+  return { event: 'request_failed', method, area, category, source };
+}

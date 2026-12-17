@@ -1,7 +1,7 @@
 import { once } from 'node:events';
 import express from 'express';
 import { it, expect, vi } from 'vitest';
-import { protectRequests, throttle } from '../src/security.js';
+import { failureContext, protectRequests, throttle } from '../src/security.js';
 import { sessionFilter } from '../src/auth.js';
 
 it('checks browser writes, ignores spoofed forwarding and keeps auth budgets separate', async () => {
@@ -49,4 +49,21 @@ it('excludes demo users from production session queries', () => {
   } finally {
     vi.unstubAllEnvs();
   }
+});
+
+it('limits failure diagnostics to the API area and application frame', () => {
+  const error = new TypeError('private field');
+  error.stack =
+    'TypeError: private field\n    at handler (/app/apps/api/dist/care.js:23:7)';
+  expect(failureContext('GET', '/care/reports/private-id?date=secret', error)).toEqual({
+    event: 'request_failed',
+    method: 'GET',
+    area: 'care',
+    category: 'TypeError',
+    source: 'care.js:23:7',
+  });
+  expect(failureContext('POST', '/unknown/private-id', 'secret')).toMatchObject({
+    area: 'other',
+    category: 'UnexpectedError',
+  });
 });
