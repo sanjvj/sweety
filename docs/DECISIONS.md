@@ -68,3 +68,7 @@ Added the assignment's BullMQ 5 dependency to the worker and Redis 7 to Compose.
 ### 17 Dec 2026 · Report caching
 
 Declare ioredis 5.11.1 directly in the API, reusing the version installed by BullMQ. The API needs a separate connection with a short command timeout, while the worker waits for reconnection. See [ioredis connection options](https://github.com/redis/ioredis#auto-reconnect). A process-local cache would duplicate entries across API instances. Deleting individual period keys on writes would require tracking every affected range and handling concurrent fills. Revision keys trade cache reuse and up to five minutes of stale storage for straightforward invalidation across all periods. The hash hides identifiers in key names. Redis values contain the actual report and require the same access restrictions as the database.
+
+### 2026-12-17 · Password recovery delivery
+
+Use a private local mailbox for offline development and an optional [Resend HTTPS adapter](https://resend.com/docs/api-reference/emails/send-email) through native fetch. This avoids an SMTP dependency and keeps reset secrets out of the console. Production disables the filesystem fallback. No provider account is provisioned by the repository. See the [OWASP recovery guidance](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html) for the rationale behind generic replies, expiring single-use links and session revocation.

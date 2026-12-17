@@ -79,7 +79,111 @@ function Field({
     </div>
   );
 }
+function readResetLink() {
+  if (!location.hash.startsWith('#reset=')) return null;
+  const token = location.hash.slice(7);
+  history.replaceState(null, '', location.pathname + location.search);
+  return token;
+}
+function Recovery({ token, back }: { token: string | null; back: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [done, setDone] = useState(false);
+  const resetting = token !== null;
+  return (
+    <main className="auth signin">
+      <Appearance />
+      <Preview />
+      <section className="panel">
+        <Brand />
+        <h1>
+          {done
+            ? resetting
+              ? 'Password updated'
+              : 'Check your email'
+            : resetting
+              ? 'New password'
+              : 'Forgot password?'}
+        </h1>
+        <p className="subtitle" role="status">
+          {done
+            ? resetting
+              ? 'Sign in with your new password. All previous sessions have ended.'
+              : 'If your account is eligible, a link will arrive shortly. It expires in 15 minutes. Check spam or wait a minute before trying again.'
+            : resetting
+              ? 'Choose a password of at least 8 characters.'
+              : 'Enter your account email to request a reset link.'}
+        </p>
+        {!done && (
+          <form
+            className="fields"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const data = Object.fromEntries(new FormData(e.currentTarget));
+              setBusy(true);
+              setError('');
+              try {
+                await request(
+                  resetting ? 'reset' : 'forgot',
+                  resetting ? { ...data, token } : data,
+                );
+                setDone(true);
+              } catch (err) {
+                setError(
+                  err instanceof Error && err.name === 'Error'
+                    ? err.message
+                    : 'Could not connect. Try again.',
+                );
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            {resetting ? (
+              <>
+                <Field
+                  label="New password"
+                  name="password"
+                  type="password"
+                  autoComplete="new-password"
+                />
+                <Field
+                  label="Confirm password"
+                  name="confirmPassword"
+                  type="password"
+                  autoComplete="new-password"
+                />
+              </>
+            ) : (
+              <Field
+                label="Email address"
+                name="email"
+                type="email"
+                autoComplete="email"
+              />
+            )}
+            {error && (
+              <p role="alert" className="text-accent">
+                {error}
+              </p>
+            )}
+            <button className="action" disabled={busy}>
+              {busy ? 'Please wait…' : resetting ? 'Update password' : 'Send reset link'}
+            </button>
+          </form>
+        )}
+        <p className="switch">
+          <button disabled={busy} className="font-semibold text-accent" onClick={back}>
+            Back to sign in
+          </button>
+        </p>
+      </section>
+    </main>
+  );
+}
 function App() {
+  const [token, setToken] = useState(readResetLink);
+  const [forgot, setForgot] = useState(false);
   const [target, setTarget] = useState<CareNotice>();
   const { data: showDemo } = useResource('/auth/demo', demoEnabled, 0);
   const [user, setUser] = useState<Viewer | null | undefined>();
@@ -104,19 +208,40 @@ function App() {
   }
   useEffect(() => {
     void send('me');
+    const changed = () => {
+      const link = readResetLink();
+      if (link !== null) setToken(link);
+    };
+    window.addEventListener('hashchange', changed);
     const expire = () => {
       setUser(null);
       setRegister(false);
       setError('Session expired. Sign in again.');
     };
     window.addEventListener('sweety:expired', expire);
-    return () => window.removeEventListener('sweety:expired', expire);
+    return () => {
+      window.removeEventListener('hashchange', changed);
+      window.removeEventListener('sweety:expired', expire);
+    };
   }, []);
   const feedback = error && (
     <p role="alert" className="text-accent">
       {error}
     </p>
   );
+  if (token !== null || forgot)
+    return (
+      <Recovery
+        key={token ?? 'forgot'}
+        token={token}
+        back={() => {
+          setToken(null);
+          setForgot(false);
+          setRegister(false);
+          void send('me');
+        }}
+      />
+    );
   if (user === undefined)
     return (
       <main className="mx-auto mt-20 max-w-sm">
@@ -217,6 +342,16 @@ function App() {
                 autoComplete="new-password"
               />
             </>
+          )}
+          {!register && (
+            <button
+              className="justify-self-end text-sm font-semibold text-accent"
+              type="button"
+              disabled={busy}
+              onClick={() => setForgot(true)}
+            >
+              Forgot password?
+            </button>
           )}
           {feedback}
           <button disabled={busy} className="action">

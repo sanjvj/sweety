@@ -255,3 +255,11 @@ The proposed preferences interface includes GET and PATCH /preferences. Scope al
 The transaction locks the patient row shared by reading writes and grant changes. It writes the latest review state on AccessGrant and inserts a notification for the opposite party using the review ID as its event version. A new request replaces completed state. Revocation and reassignment clear it. The inbox retains past events. The current grant version remains independent so requesting review cannot invalidate an access decision.
 
 Care lists outstanding requests first. Their seven-day trend ends today in the patient’s time zone. A changed report revision flags journal changes after acknowledgment, including edits and deletions. This is a journal-level acknowledgment, with no assertion that individual entries were examined.
+
+### Account recovery
+
+POST /auth/forgot accepts a normalized email. For a valid address the response is JSON null, regardless of account eligibility. A conditional update replaces a non-demo account’s reset digest at most once per minute. The API generates 32 random bytes and stores a SHA-256 digest and expiration. Delivery runs after the response. Failures clear only the matching digest. The trusted website origin comes from server configuration. The browser reads the URL fragment into memory and removes it from history. Reloading requires reopening the message.
+
+POST /auth/reset accepts the token, password and confirmation. It checks eligibility before bcrypt work and repeats the digest and expiration conditions when writing. The winning transaction replaces the password, clears reset state and deletes all sessions. A concurrent login locks the user and checks the password hash again before creating its session. The client requires a fresh login.
+
+The two endpoints share a per-process limit of 20 attempts per client IP in 15 minutes. Before scaling, move this limit to shared storage and verify reverse proxy address handling. Add durable delivery retries and monitoring for a hosted service.

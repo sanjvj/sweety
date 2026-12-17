@@ -99,3 +99,7 @@ Shared tests cover role, expiry, duplicate and same-slot comparison rules. The d
 Run the export component tests with `pnpm test`. For print layout, open both demo roles in separate sessions, send a review request and open that patient in the doctor portal. Save daily, month-to-date and previous-month PDFs from Reports. Compare the name, dates, four statistics and row count with the screen. Check that only the selected report appears, even when the doctor’s seven-day trend is open. Confirm that dark mode produces dark text on white paper. Check the repeated patient and period headings on subsequent pages.
 
 Enable notes on a report containing sample notes and confirm they print. Change periods and verify that notes are excluded again. Use synthetic data for saved examples.
+
+### Password recovery
+
+Run the database-backed auth test for unknown email responses, resend cooldown, expiry, concurrent redemption, session revocation and login with the replacement password. Shared tests cover malformed links, mismatched passwords, byte limits and origin validation. For browser verification, use a regular local account and the private mailbox described in the README. Check that the token disappears from the address bar and that a mismatched confirmation can be corrected. Reopen the used link and confirm rejection. Test actual delivery separately on a configured staging server.

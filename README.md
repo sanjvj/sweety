@@ -100,3 +100,15 @@ pnpm build
 Local tests skip database cases by default. Use the [disposable database procedure](docs/TESTING.md) for full coverage. CI runs on pull requests and main. There is no automated hosting deployment yet.
 
 Read [AGENTS.md](AGENTS.md). Branch from current main using a short descriptive name. Use conventional commits and a focused pull request. Include requirement IDs, decisions, migration impact, verification and real browser evidence for UI changes. Update the relevant document when a behavior changes. Keep credentials, isolated test rows and personal interview notes outside the public repository.
+
+### Password recovery
+
+After applying migrations, create a regular account and choose **Forgot password?** on the sign-in screen. Demo accounts are excluded. In local development leave all three email variables blank. Open the newest text file in `~/.sweety/mail/` on the API machine and paste the link into your browser. Treat this directory like a private mailbox. The API schedules deletion after 15 minutes. A restart can leave expired files behind.
+
+To enable real delivery, verify a sender domain in [Resend](https://resend.com/docs/api-reference/emails/send-email), create a sending API key and set the following on the API server only. Restart the API and test with a mailbox you own. Disable email link tracking to keep the token fragment intact.
+
+- Set `APP_ORIGIN` to the HTTPS website origin without a trailing slash or path.
+- Set `RESET_FROM` to an email address on the verified domain.
+- Store `RESEND_API_KEY` in the deployment secret store.
+
+Production returns 503 for recovery requests without complete configuration. Delivery is best effort. Check server logs for delivery failures. Request a replacement after a minute if necessary. Each link expires in 15 minutes. A successful reset signs out all sessions for that account.
