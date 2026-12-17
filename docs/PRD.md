@@ -23,17 +23,18 @@ This is an educational demonstration for synthetic information. Do not promise c
 
 ## 2. Delivery and evidence
 
-**Journal milestone.** Patients can now manage readings with optional notes and time, view a seven-day trend, filter paginated history and switch among all three reports. See [verification](TESTING.md) and [running screens](../README.md). Local demo entry, fixture controls and a doctor roster are implemented. Doctor requests, approval, revocation, primary selection and read-only reports now work locally. The care inbox covers requests, decisions, primary changes and expiry. Patient reminders are available through the local worker. Summary shows general glucose guidance and a comparison with the nearest earlier same-slot entry in the seven-day window. Primary doctors can acknowledge manual review requests. Hosted delivery remains open. The table preserves the original estimate and starting point.
+The following table links the assignment to working features and review evidence. Use fictional data throughout. The public app accepts patient registrations. The seeded local environment supports both roles.
 
-Priority describes the agreement. Status describes the repository at [87ef5a3](https://github.com/sanjvj/sweety/tree/87ef5a3). A mockup, database migration or proposed API alone does not complete a feature.
-
-| Priority | Scope | Evidence at baseline |
+| Scope | Delivered behavior | Evidence |
 |---|---|---|
-| Required first | Patient signup, login, ownership, reading CRUD, validation, three reports and empty states | Registration, login, session restoration and logout work locally. Shared reading validation and database constraints exist. Signed-in screen shows account information. Reading routes, ownership flows and reports remain open. |
-| All seven bonuses targeted | Paginated history, monthly line chart, Compose, React Testing Library, Redis invalidation, BullMQ, assigned doctors | Compose starts PostgreSQL. Worker parses a job payload. Doctor profiles and grant constraints exist. Remaining integration and user workflows pending. |
-| Agreed V1 additions | Two themes, onboarding, summary, measurement time, consistency, comparisons, calendar, Care Team, primary doctor, reminders, notification center and demo access | Authentication adapts to system theme. Demo buttons show explanatory dialogs. No interactive seed experience yet. |
-| V1 stretch after core and bonuses | Notes, printable PDF, manual review queue, forgot password and email reset | Note column and input validation exist. Keep every item on the release checklist. |
-| Delivery | Public history, setup, seed, screenshots or 2–3 minute walkthrough, notes, automated checks, preview and live links | Public repository, PRs, README and CI exist. Hosting, seed, release evidence and release tag pending. |
+| Authentication | Patient registration, bcrypt hashing, session restoration and logout. Queries enforce ownership. | [Auth tests](../apps/api/tests/auth.test.ts) and [journal integration tests](../apps/api/tests/journal.test.ts) |
+| Readings | Create, view, edit and delete. Enforce whole values from 40 to 600, one per slot, four per day and the patient’s clock. | [Validation](../packages/shared/src/reading.ts), [form tests](../apps/web/tests/editor.test.tsx) and [full day](screenshots/Full-day.png) |
+| Reports | Daily slot list, month-to-date and previous calendar month. Each shows count, high, low and one-decimal mean or an empty state. | [Calculations](../packages/shared/src/journal.ts) and [comparison](screenshots/Comparison.png) |
+| Pagination and chart bonuses | Page numbers, direct jumps, filters and slot-level monthly trends. | [Pagination](screenshots/Pagination.png) and [reports](screenshots/Reports.png) |
+| Docker and React test bonuses | Compose starts the app and its dependencies. React Testing Library covers the editor. | [Setup](../README.md#run-the-entire-app-with-docker) and [web tests](../apps/web/tests) |
+| Redis and BullMQ bonuses | Versioned reports invalidate on writes. The worker checks incomplete days for patients who enable reminders. | [Cache tests](../apps/api/tests/report-cache.test.ts) and [reminders](screenshots/Reminders.png) |
+| Doctor bonus | Patients approve or revoke access. Doctors can review authorized reports. | [Care](screenshots/Care.png) and [local walkthrough](../README.md#try-the-demo) |
+| Delivery | Public repository, environment template, seed command, screenshots, notes and separate deployment targets. | [Reviewer guide](../README.md), [verification](TESTING.md) and [hosting](DEPLOYMENT.md) |
 
 ## 3. Functional requirements and acceptance
 

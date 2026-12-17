@@ -1,6 +1,6 @@
 # Verification and release evidence
 
-[Setup](../README.md#local-setup) · [Requirements](PRD.md) · [UI acceptance](DESIGN.md#7-accessibility-and-visual-review) · [CI](../.github/workflows/ci.yml)
+[Setup](../README.md#local-setup-for-development) · [Requirements](PRD.md) · [UI acceptance](DESIGN.md#7-accessibility-and-visual-review) · [CI](../.github/workflows/ci.yml)
 
 ## Reproduce the checks
 
@@ -134,3 +134,16 @@ For read-only hosted verification run `node scripts/verify-release.mjs https://y
 ### Reading trends
 
 Check a day with fasting, breakfast and dinner readings. The chart should show three values, a missing lunch marker and one connecting line. Switch to 7 days and confirm the preceding dinner is separate from the next fasting point. Check single-slot filtering in Reports, doctor visibility and that the PDF includes all recorded slots regardless of the interactive filter.
+
+## Hosted acceptance run · 17 December 2026
+
+The [Neon integration PR](https://github.com/sanjvj/sweety/pull/15) exercised the [development workflow](https://github.com/sanjvj/sweety/actions/runs/50056888261). The [main workflow](https://github.com/sanjvj/sweety/actions/runs/50057525030) tracks the release of its merge commit. Each deployment checks the served revision, HTML, JavaScript bundle, API health and signed-out state. The following additional checks were run separately.
+
+| Check | Observed result |
+|---|---|
+| Environment isolation | A temporary development user appeared in the development Neon project only. The same credentials succeeded on development and returned HTTP 401 on production. Cleanup was verified in both databases. |
+| Reading limits | The development API rejected a null value, 39, 601, 100.5, a future date, a duplicate slot and another insert after all four slots were filled. |
+| Calendar ranges | For 15 October 2024, readings of 90, 130, 100 and 120 averaged 110.0. Including 600 on 1 October produced a month-to-date mean of 208.0. The previous month contained only 40 on 30 September. |
+| Paging and corrections | Page two contained three of six readings at a limit of three. Editing 90 to 100 changed the daily mean to 112.5. Deleting all entries returned an empty daily report. Logout and cleanup succeeded. |
+
+For another hosted test, use a unique fictional identity and arrange cleanup first. Keep the destructive database test suite on a disposable local database. The read-only release check alone cannot demonstrate database isolation.

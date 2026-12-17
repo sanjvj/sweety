@@ -2,11 +2,18 @@
 
 Sweety is a blood glucose journal for four daily slots. The V1 product lets patients maintain their history and choose which doctors can review it. This educational project is for synthetic information only. It does not provide medical advice or emergency monitoring.
 
-**Current implementation · 17 Dec 2026.** Registration, login, session restoration and logout work against local PostgreSQL. Patients can add, edit and delete their readings, filter paginated history and review daily, month-to-date and previous-month reports. Patients manage access in Care. Approved doctors can search their patients and open read-only reports. Both roles have a care notification inbox. The [hosting runbook](docs/DEPLOYMENT.md) covers provider setup and automated releases.
+[Open Sweety](https://sweety-bmer.onrender.com) · [Verification workflow](https://github.com/sanjvj/sweety/actions/workflows/ci.yml) · [Hosting runbook](docs/DEPLOYMENT.md)
+
+## Review the app
+
+1. Create a patient account using fictional details. The hosted app may take a moment to wake up. Use a throwaway password and avoid entering personal health information.
+2. Add a fasting reading of 90 and an after-breakfast reading of 130 for the same day. Open Reports and select that day. Expect two entries, a low of 90, a high of 130 and an average of 110.0 mg/dL.
+3. Try the fasting slot again. Edit the existing value to 100 and check that the average becomes 115.0. Delete that reading and confirm only the breakfast reading remains.
+4. For a populated calendar or the doctor workflow, follow the [local demo instructions](#try-the-demo). The public deployment disables demo accounts. See the [doctor view](docs/screenshots/DoctorDemo.png) for a preview.
 
 **Running application** · [Desktop summary](docs/screenshots/Desktop.png) · [Mobile summary](docs/screenshots/Mobile.png) · [Add reading](docs/screenshots/Add.png) · [Monthly trend](docs/screenshots/Reports.png)
 
-These screenshots use fictional data from a temporary database. The approved designs below are mockups. See [delivery status](docs/PRD.md#2-delivery-and-evidence) before demonstrating a feature.
+These screenshots use fictional data from a temporary database. The [design guide](docs/DESIGN.md) also references mockups. See [delivery status](docs/PRD.md#2-delivery-and-evidence) before demonstrating a feature.
 
 ## Start here
 
@@ -20,7 +27,7 @@ These screenshots use fictional data from a temporary database. The approved des
 | How do I prove it works? | [Testing](docs/TESTING.md) | Automated evidence, manual checks and release gates |
 | What must be checked before hosting? | [Security review](docs/SECURITY.md) | Session, proxy, cache and deployment controls |
 
-**First walkthrough.** Start the application below. Register with a fictional identity. Choose a slot in Summary and save a reading. Open the row in History to edit it. Select Reports and compare the daily count and average with your entries. Choose Me to see your patient ID and sign out. Trace the request from [React](apps/web/src/main.tsx) through the [Vite proxy](apps/web/vite.config.mjs), [Express](apps/api/src/auth.ts), [validation](packages/shared/src/auth.ts) and [database](packages/database/prisma/schema.prisma). Read the [HTTP test](apps/api/tests/auth.test.ts) before changing the contract.
+**Code walkthrough.** Trace the sign-in request from [React](apps/web/src/main.tsx) through the [Vite proxy](apps/web/vite.config.mjs), [Express](apps/api/src/auth.ts), [validation](packages/shared/src/auth.ts) and [database](packages/database/prisma/schema.prisma). Read the [HTTP test](apps/api/tests/auth.test.ts) before changing the contract.
 
 **Reading rules.** Each patient can save one reading per slot per day. On a [full day](docs/screenshots/Full-day.png), Add reading lists four edit options. Confirm the selected entry before editing. Actual corrections show (edited) for the patient and authorized doctors. To delete, open the reading directly. Time is optional. As an extension to the assignment’s date rule, today’s measurement cannot be later than the current minute in the patient’s timezone. Earlier dates allow any valid time.
 
@@ -120,7 +127,7 @@ pnpm test
 pnpm build
 ```
 
-Local tests skip database cases by default. Use the [disposable database procedure](docs/TESTING.md) for full coverage. CI runs on pull requests and main. There is no automated hosting deployment yet.
+Local tests skip database cases by default. Use the [disposable database procedure](docs/TESTING.md) for full coverage. CI runs on pull requests and main. After the checks pass, owner pull requests from this repository targeting main deploy to [development](https://sweety-sanjay-dev.onrender.com). Pushes to main deploy to production. The workflow verifies the published commit and web assets.
 
 Read [AGENTS.md](AGENTS.md). Branch from current main using a short descriptive name. Use conventional commits and a focused pull request. Include requirement IDs, decisions, migration impact, verification and real browser evidence for UI changes. Update the relevant document when a behavior changes. Keep credentials, isolated test rows and personal interview notes outside the public repository.
 
@@ -145,3 +152,10 @@ The web app uses one document at `/`. Navigation between journal tabs happens wi
 ### Same-origin hosting build
 
 After `pnpm db:generate`, `pnpm build` and `pnpm db:migrate`, set `SERVE_WEB=1` to serve React through Express. Set `NODE_ENV=production`, `APP_ORIGIN` to the HTTPS app origin and `RELEASE_SHA` to the checked-out commit. Start with `node apps/api/dist/index.js`. Use the same isolated database and Redis settings for the separate worker. See the [release checks](docs/TESTING.md#same-origin-release-candidate). These settings are optional for local Docker and Vite development.
+
+## Notes
+
+- **Assumptions.** A day follows the patient’s saved timezone. Measurement time is optional. When supplied, it must be in the past or the current minute. Each of the four slots accepts one reading. A full day offers edits and the history view supports deletion.
+- **Reports.** Each recorded value carries equal weight. Missing slots contribute nothing to the average. For 15 October, month-to-date includes 1–15 October and previous month includes 1–30 September. The comparison card labels the earlier baseline separately.
+- **Hosting limits.** Development and production have separate Neon projects. The free web service can sleep. Its local Redis cache and queued work can disappear after a restart. Reminders are best effort. Hosted password reset requires a configured email sender.
+- **V2 recommendations.** Start with verified clinician invitations, an access audit trail and clinician-proposed targets. Add durable queue storage, a dedicated worker and automated browser coverage for patient approval and revocation. See the [product roadmap](docs/PRD.md) for the wider scope.
