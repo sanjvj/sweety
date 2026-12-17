@@ -19,7 +19,7 @@ import {
   requestAccess,
   transition,
 } from '@sweety/shared';
-import { digest } from './auth.js';
+import { sessionFilter } from './auth.js';
 import { readReport, serialize } from './journal.js';
 
 export function care(db: PrismaClient, cache?: ReportCache): express.Router {
@@ -30,7 +30,7 @@ export function care(db: PrismaClient, cache?: ReportCache): express.Router {
       res.status(status).json({ message });
     };
     const session = await db.session.findFirst({
-      where: { digest: digest(req), expiresAt: { gt: new Date() } },
+      where: sessionFilter(req),
       select: {
         user: {
           select: {

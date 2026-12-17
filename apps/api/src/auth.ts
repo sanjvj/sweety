@@ -1,3 +1,4 @@
+import { throttle } from './security.js';
 import { recovery, delivery } from './recovery.js';
 import { changeSamples } from './demo.js';
 import { demoAction, demoLogin, demoResult, demoRoster } from '@sweety/shared';
@@ -34,6 +35,8 @@ export function auth(db: PrismaClient, deliver = delivery()): express.Router {
     }
     next();
   });
+  router.use('/login', throttle(20));
+  router.use('/register', throttle(10));
   router.use(recovery(db, deliver));
   async function signIn(id: string, res: express.Response, expectedHash?: string) {
     const token = randomBytes(32).toString('hex');
@@ -99,7 +102,13 @@ export function auth(db: PrismaClient, deliver = delivery()): express.Router {
       return;
     }
     const user = await db.user.findUnique({ where: { email: input.data.email } });
-    if (!user || !(await bcrypt.compare(input.data.password, user.passwordHash))) {
+    // Match the bcrypt cost on unknown accounts without using a shared password.
+    if (!user || user.demoKey) await bcrypt.hash(input.data.password, 12);
+    if (
+      !user ||
+      user.demoKey ||
+      !(await bcrypt.compare(input.data.password, user.passwordHash))
+    ) {
       res.status(401).json({ message: 'Incorrect email or password.' });
       return;
     }
@@ -107,7 +116,7 @@ export function auth(db: PrismaClient, deliver = delivery()): express.Router {
   });
   router.get('/me', async (req, res) => {
     const row = await db.session.findFirst({
-      where: { digest: digest(req), expiresAt: { gt: new Date() } },
+      where: sessionFilter(req),
       select: { user: { select: profile } },
     });
     res.json(viewer.nullable().parse(row?.user ?? null));
@@ -216,4 +225,12 @@ export function digest(req: express.Request) {
   return hash(
     req.headers.cookie?.match(/(?:^|;\s*)sweety=([a-f0-9]{64})(?:;|$)/)?.[1] ?? '',
   );
+}
+
+export function sessionFilter(req: express.Request): Prisma.SessionWhereInput {
+  return {
+    digest: digest(req),
+    expiresAt: { gt: new Date() },
+    ...(process.env.NODE_ENV === 'production' ? { user: { demoKey: null } } : {}),
+  };
 }

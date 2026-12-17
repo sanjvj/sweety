@@ -1,3 +1,4 @@
+import { throttle } from './security.js';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { mkdir, writeFile, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -71,20 +72,7 @@ export function delivery(): Deliver | undefined {
 
 export function recovery(db: PrismaClient, deliver = delivery()): express.Router {
   const router = express.Router();
-  const attempts = new Map<string, { count: number; until: number }>();
-  router.use(['/forgot', '/reset'], (req, res, next) => {
-    const key = req.ip ?? 'unknown';
-    const now = Date.now();
-    const bucket = attempts.get(key);
-    if (!bucket || bucket.until <= now) {
-      for (const [ip, item] of attempts) if (item.until <= now) attempts.delete(ip);
-      attempts.set(key, { count: 1, until: now + lifetime });
-    } else if (++bucket.count > 20) {
-      res.status(429).json({ message: 'Too many attempts. Try again in 15 minutes.' });
-      return;
-    }
-    next();
-  });
+  router.use(['/forgot', '/reset'], throttle(20));
   // https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html
   router.post('/forgot', async (req, res) => {
     const input = forgotInput.safeParse(req.body);

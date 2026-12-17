@@ -6,7 +6,11 @@ let cookie = '';
 async function api(path, body, method = body ? 'POST' : 'GET') {
   const response = await fetch(origin + path, {
     method,
-    headers: { 'content-type': 'application/json', cookie },
+    headers: {
+      'content-type': 'application/json',
+      cookie,
+      origin: new URL(origin).origin,
+    },
     body: body ? JSON.stringify(body) : undefined,
     signal: AbortSignal.timeout(10000),
   });
@@ -17,6 +21,8 @@ async function api(path, body, method = body ? 'POST' : 'GET') {
 
 const home = await fetch(origin);
 assert.equal(home.status, 200);
+assert.match(home.headers.get('content-security-policy') ?? '', /frame-ancestors .none./);
+assert.equal(home.headers.get('x-frame-options'), 'DENY');
 const html = await home.text();
 assert.match(html, /<title>Sweety<\/title>/);
 const asset = html.match(/src="(\/assets\/[^"]+\.js)"/)?.[1];

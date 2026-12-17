@@ -19,10 +19,10 @@ export default {
   ],
   server: {
     proxy: {
-      '/care': 'http://127.0.0.1:3000',
-      '/readings': 'http://127.0.0.1:3000',
-      '/reports': 'http://127.0.0.1:3000',
-      '/auth': 'http://127.0.0.1:3000',
+      '/care': { target: 'http://127.0.0.1:3000', changeOrigin: false },
+      '/readings': { target: 'http://127.0.0.1:3000', changeOrigin: false },
+      '/reports': { target: 'http://127.0.0.1:3000', changeOrigin: false },
+      '/auth': { target: 'http://127.0.0.1:3000', changeOrigin: false },
     },
   },
 };

@@ -1,3 +1,4 @@
+import { protectRequests } from './security.js';
 import { connectReportCache } from './report-cache.js';
 import { care } from './care.js';
 import { PrismaClient } from '@sweety/database';
@@ -10,6 +11,9 @@ const app = express();
 const db = new PrismaClient();
 const cache = connectReportCache();
 app.disable('x-powered-by');
+// Enable only when the private API sits directly behind the header-overwriting proxy.
+if (process.env.TRUST_SINGLE_PROXY === '1') app.set('trust proxy', 1);
+app.use(protectRequests);
 app.get('/health', (_req, res) => {
   res.json(healthSchema.parse({ status: 'ok' }));
 });
@@ -17,11 +21,22 @@ app.use(express.json({ limit: '8kb' }));
 app.use('/auth', auth(db));
 app.use('/care', care(db, cache));
 app.use(journal(db, cache));
+app.use((_req, res) => {
+  res.status(404).json({ message: 'Endpoint not found.' });
+});
 const handleError: express.ErrorRequestHandler = (err: unknown, _req, res, _next) => {
   void _next;
-  res
-    .status(err instanceof SyntaxError ? 400 : 500)
-    .json({ message: 'Request failed. Try again.' });
+  if (err && typeof err === 'object' && 'status' in err && err.status === 413) {
+    res
+      .status(413)
+      .json({ message: 'Request too large. Shorten your input and try again.' });
+    return;
+  }
+  if (err instanceof SyntaxError) {
+    res.status(400).json({ message: 'Invalid JSON request.' });
+    return;
+  }
+  res.status(500).json({ message: 'Request failed. Try again.' });
 };
 app.use(handleError);
 app.listen(portSchema.parse(process.env.PORT));
