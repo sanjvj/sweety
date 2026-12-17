@@ -6,7 +6,7 @@
 
 Run the README setup through Prisma generation. Run `pnpm lint` for ESLint and Prettier and `pnpm typecheck` to build shared artifacts and check packages. Then `pnpm test` runs Vitest and `pnpm build` builds the workspace. The database flag is opt-in. Plain unit runs do not establish that the migration or API works.
 
-For the full suite use a disposable database. The following Bash subshell expects the local Compose service from the README, a trusted .env and PostgreSQL client utilities. It creates a fresh database, applies both migrations and removes only the database it successfully created. Never run this against hosted data. The integration tests insert synthetic rows.
+For the full suite use a disposable database. The following Bash subshell expects the local Compose service from the README, a trusted .env and PostgreSQL client utilities. It creates a fresh database, applies all migrations and removes only the database it successfully created. Never run this against hosted data. The integration tests insert synthetic rows.
 
 ```bash
 (
@@ -33,6 +33,8 @@ For the full suite use a disposable database. The following Bash subshell expect
 
 | Suite | Tests | What it proves |
 |---|---:|---|
+| [Demo samples](../packages/shared/tests/demo.test.ts) | 1 | Valid slots, gaps, leap day and reproducible data |
+| [Demo access](../apps/api/tests/demo.test.ts) | 1 | Repeated seeding, approved roster, role checks and preserving edited samples |
 | [Registration](../packages/shared/tests/auth.test.ts) | 5 | Normalization, short or mismatched passwords, byte limit and timezone handling |
 | [Reading schema](../packages/shared/tests/reading.test.ts) | 21 | Required value, accepted boundaries, malformed values, date and leap day, slot, time, note and unknown field handling |
 | [Database](../packages/database/tests/database.test.ts) | 2 | Concurrent slot collision, different owners, edit conflict, range checks, primary and temporary grant constraints |

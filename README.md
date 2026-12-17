@@ -2,7 +2,7 @@
 
 Sweety is a blood glucose journal for four daily slots. The V1 product lets patients maintain their history and choose which doctors can review it. This educational project is for synthetic information only. It does not provide medical advice or emergency monitoring.
 
-**Current implementation · 17 Dec 2026.** Registration, login, session restoration and logout work against local PostgreSQL. Patients can add, edit and delete their readings, filter paginated history and review daily, month-to-date and previous-month reports. Doctor access, demo accounts, notifications and cloud releases remain planned.
+**Current implementation · 17 Dec 2026.** Registration, login, session restoration and logout work against local PostgreSQL. Patients can add, edit and delete their readings, filter paginated history and review daily, month-to-date and previous-month reports. Local demo accounts include an approved patient list for doctors. Doctor reports, consent management, notifications and hosting remain planned.
 
 **Running application** · [Desktop summary](docs/screenshots/Desktop.png) · [Mobile summary](docs/screenshots/Mobile.png) · [Add reading](docs/screenshots/Add.png) · [Monthly trend](docs/screenshots/Reports.png)
 
@@ -42,12 +42,23 @@ source .env
 set +a
 docker compose up -d --wait postgres
 pnpm db:migrate
+pnpm db:seed
 pnpm dev
 ```
 
 Use an account authorized to run Docker. The web app is at [localhost:5173](http://localhost:5173/). The [liveness endpoint](http://localhost:3000/health) returns JSON. [Session lookup via Vite](http://localhost:5173/auth/me) returns JSON null while signed out. HTML at that URL indicates a proxy problem. Check that the API is running on port 3000 and restart Vite. Changing PORT alone does not change the proxy.
 
 To run processes separately, load the environment in each terminal, run `pnpm build:shared` once, then `pnpm --filter @sweety/api dev` and `pnpm --filter @sweety/web dev` in separate terminals. Restart after changes to API TypeScript or shared packages. Stop with Ctrl+C. `docker compose down` retains the database volume. The current Compose file starts only PostgreSQL. Changing the password variable later will not rotate an initialized database password.
+
+## Try the demo
+
+[Patient summary](docs/screenshots/PatientDemo.png) · [Doctor preview](docs/screenshots/DoctorDemo.png)
+
+Run `pnpm db:seed` after migrations in the local review database. It creates three fictional patients and two doctors, fills empty slots across 90 days in Asia/Kolkata and sets up primary, temporary and pending grants. Rerunning the command renews the 24-hour grant and restores the example relationships. The API and seed command disable demo entry and provisioning when `NODE_ENV=production`.
+
+Choose **Patient demo** on the sign-in page. Compare Summary, History and Reports. In **Me → Demo settings**, clearing data removes only untouched samples for Asha. Manual entries and edits remain. Loading data fills missing slots. Everyone using this review database shares the same demo accounts, so enter fictional information only.
+
+Sign out and choose **Doctor demo** to see the approved patients and reading counts. Pending and expired assignments are excluded. The full doctor portal is planned separately.
 
 ## Verification and collaboration
 
